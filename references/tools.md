@@ -241,6 +241,8 @@ Sections:
 10. Red-team kill-shot memo (A8 output, included verbatim, unedited by A9)
 11. Wedge recommendation — the `cpi:` line (T12), then one line `A8 reconciliation: <how the chosen wedge answers A8's attack, or why A9 proceeds anyway and what changed>`, three wedge cards (T14) with the chosen one marked `CHOSEN`, 90-day plan + kill criteria (T15)
 
+Save the report as `reports/<venture-slug>/<YYYY-MM-DD>.md`, and A8's raw memo beside it as `<YYYY-MM-DD>.a8.md`, so the gate can verify the memo is verbatim (GD11).
+
 Appendices, in this order: **Sources opened** (a `## Sources opened` heading followed by one URL per line, every page actually read, per T17), then **Gate Report** (T19 output) with the Confidence rating and any Unresolved gate failures box. A report without both is not delivered.
 
 Section 10 must not be softened by A9 — the point of the red team is a voice the founder hears unfiltered. T19 checks it is verbatim.
@@ -281,9 +283,9 @@ Used standalone for W3, and appended per-competitor in `deep` mode alongside the
 Applies the gates in `guardrails.md`. It decides nothing about the market; it checks that an output meets the rule it is supposed to meet and records the evidence.
 
 1. **Pick the gates for the checkpoint** from the table in `guardrails.md` ("Checkpoints"), and for the workflow from its "Workflow coverage" table.
-2. **Mechanical gates (M).** On a finished W1 or `deep` report, run:
+2. **Mechanical gates (M).** In this project they run automatically: writing a full report fires the `report-gate` hook, which runs the command below against the report, its `.a8.md` memo and the day's source ledger, and returns any FAIL to you to repair. Elsewhere, on a finished W1 or `deep` report, run:
 
-   `python evals/check_report.py <report.md> --depth <quick|standard|deep> --a8 <a8_memo.md> --final`
+   `python evals/check_report.py <report.md> --depth <quick|standard|deep> --a8 <a8_memo.md> --final --ledger .claude/ledger/<YYYY-MM-DD>.jsonl`
 
    Where no shell or file access exists, apply the same rules by hand from the catalogue — they are identical — and say in the Gate Report that they were applied manually.
 3. **Judgement gates (J).** Re-read the output against the rule. For every failure, quote the offending line; a failure with no quote is not recorded.

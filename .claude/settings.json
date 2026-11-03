@@ -8,6 +8,22 @@
             "type": "command",
             "command": "node .claude/hooks/log-writes.js 2>/dev/null || true",
             "statusMessage": "Logging file write..."
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/report-gate.js\"",
+            "statusMessage": "Running report gates (T19)...",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "WebFetch|WebSearch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/source-ledger.js\"",
+            "statusMessage": "Recording source in ledger..."
           }
         ]
       }

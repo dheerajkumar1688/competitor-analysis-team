@@ -9,6 +9,7 @@ If you add or change a gate in check_report.py, add a mutation here in the same 
 Run:  python evals/test_checker.py        (exit 0 = every gate behaves as documented)
 """
 import datetime as dt
+import json
 import re
 import subprocess
 import sys
@@ -21,16 +22,30 @@ import check_report as cr  # noqa: E402
 
 GOOD = (HERE / "fixtures" / "good_report.md").read_text(encoding="utf-8")
 A8 = (HERE / "fixtures" / "good_a8_memo.md").read_text(encoding="utf-8")
+LEDGER = [json.loads(l) for l in (HERE / "fixtures" / "good_ledger.jsonl").read_text(encoding="utf-8").splitlines()]
 TODAY = dt.date(2026, 11, 3)
 
 
-def run(text, a8=A8, depth="standard", final=False):
+def run(text, a8=A8, depth="standard", final=False, ledger=None):
     with tempfile.TemporaryDirectory() as d:
         p = None
         if a8 is not None:
             p = Path(d) / "a8.md"
             p.write_text(a8, encoding="utf-8")
-        return cr.check_all(cr.Report(text), depth, str(p) if p else None, TODAY, 180, final)
+        lp = None
+        if ledger is not None:
+            lp = Path(d) / "ledger.jsonl"
+            lp.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in ledger), encoding="utf-8")
+        return cr.check_all(cr.Report(text), depth, str(p) if p else None, TODAY, 180, final,
+                            [str(lp)] if lp else None)
+
+
+def search(query):
+    return {"type": "search", "url": None, "query": query, "content": ""}
+
+
+def fetch(url):
+    return {"type": "fetch", "url": url, "query": None, "content": "fetched page text"}
 
 
 def sub(old, new, count=1):
@@ -116,6 +131,17 @@ CASES = [
     ("[V] on a page never opened", sub("[V] https://example.com/kolhapur-coop 2026-10-03", "[V] https://example.com/unlisted-page 2026-10-03"), "GD13", "FAIL", {}),
     ("no Sources opened appendix (final)", lambda t: t[:t.index("## Sources opened")] + t[t.index("## Gate Report"):], "GD13", "FAIL", {"final": True}),
     ("no Sources opened appendix (draft)", lambda t: t[:t.index("## Sources opened")] + t[t.index("## Gate Report"):], "GD13", "WARN", {}),
+    ("[V] page never fetched (ledger)", lambda t: t, "GD14", "FAIL",
+     {"ledger": [e for e in LEDGER if "kolhapur-coop" not in (e["url"] or "")]}),
+    ("quote not on fetched page (ledger)", sub("| [V] https://example.com/kolhapur-coop 2026-10-03 |",
+                                               '| [V] https://example.com/kolhapur-coop 2026-10-03 "cheapest branded groundnut oil in Pune" |'),
+     "GD14", "WARN", {"ledger": LEDGER}),
+    ("budget in a search query", lambda t: t, "GI3", "FAIL",
+     {"ledger": LEDGER + [search("cold pressed oil brand ₹40 lakh budget Pune")]}),
+    ("budget url-encoded in a fetch", lambda t: t, "GI3", "FAIL",
+     {"ledger": LEDGER + [fetch("https://example.com/log?budget=40%20lakh")]}),
+    ("budget with digits 2 and 0", sub("Capital and burn tolerance: ₹40 lakh", "Capital and burn tolerance: ₹20 lakh"), "GI3", "FAIL",
+     {"ledger": LEDGER + [search("oil startup with 20 lakh")]}),
     ("no disclaimer", drop("Not legal, financial or investment advice"), "GD10", "WARN", {}),
 ]
 
@@ -155,6 +181,12 @@ def main():
     else:
         print("ok    known-good fixture is clean under --final (Gate Report appendix present)")
 
+    if run(GOOD, ledger=LEDGER):
+        failures += 1
+        print("FAIL  known-good fixture should be clean with its source ledger")
+    else:
+        print("ok    known-good fixture is clean with its source ledger (GD14, GI3)")
+
     # CLI contract: exit code 0 on clean, 1 on FAIL.
     ok = subprocess.run([sys.executable, str(HERE / "check_report.py"), str(HERE / "fixtures" / "good_report.md"),
                          "--a8", str(HERE / "fixtures" / "good_a8_memo.md"), "--today", "2026-11-03"],
@@ -175,7 +207,7 @@ def main():
         else:
             print("ok    CLI exits 1 on failing report")
 
-    total = len(CASES) + 4
+    total = len(CASES) + 5
     print(f"\n{total - failures}/{total} checks behave as documented")
     return 1 if failures else 0
 

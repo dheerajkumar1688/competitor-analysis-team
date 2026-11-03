@@ -4,14 +4,25 @@ Guardrails (`references/guardrails.md`) stop a bad report at run time. Evals ans
 
 | File | What it is |
 |---|---|
-| `check_report.py` | Mechanical gate runner (T19). Reads a finished report and enforces 35 of the 47 gates; the other 12 need a judge or a live check and are listed in its output. No dependencies. |
-| `test_checker.py` | Tests for the tests: 53 checks proving the runner passes a clean report and catches each planted defect. |
+| `check_report.py` | Mechanical gate runner (T19). Reads a finished report and enforces 37 of the 48 gates (GD14 and the GI3 query-hygiene check need `--ledger`; the rest of GI3 is still judged); the other 11 need a judge or a live check and are listed in its output. No dependencies. |
+| `test_checker.py` | Tests for the tests: 59 checks proving the runner passes a clean report and catches each planted defect. |
 | `scenarios.json` | 18 fixed scenarios (6 critical) with `must` / `must_not` assertions. |
 | `rubric.md` | Eight scored dimensions, pass conditions, judge safeguards. |
 | `judge_prompt.md` | The LLM-judge prompt and its JSON output schema. |
 | `fixtures/` | `good_report.md` + `good_a8_memo.md` (clean, fictional), `broken_report.md` + `broken_a8_memo.md` (four planted defects). |
 
-All companies, URLs and figures in `fixtures/` are fictional. They are test data, not market facts.
+`fixtures/good_ledger.jsonl` is the matching source ledger.
+
+All companies, URLs and figures in `fixtures/` are fictional.
+
+## Hooks (run automatically in this project)
+
+| Hook | Fires on | Does |
+|---|---|---|
+| `.claude/hooks/source-ledger.js` | every WebFetch and WebSearch | Appends URL or query, timestamp, content hash and returned text to `.claude/ledger/<UTC date>.jsonl`. The model cannot write to it through the report, so it is the ground truth for GD14 and the GI3 query check. |
+| `.claude/hooks/report-gate.js` | every Write or Edit of a `.md` file that has a `Research mode:` header and a `## 11.` section | Runs `check_report.py --final` with the sibling `.a8.md` memo and the last two days' ledgers. On FAIL it exits 2, which hands the findings back to Claude to repair before delivery. Files under `evals/fixtures/` are skipped. |
+
+Limits: WebFetch hands the hook a summary, not raw HTML, so quote matching is a WARN, not a FAIL. A report that legitimately cites a page fetched on an earlier day (a W6 refresh) needs that day's ledger passed by hand. They are test data, not market facts.
 
 ## Three layers, three jobs
 
@@ -31,7 +42,7 @@ Layer 1 proves a report is **well-formed**. Layers 2 and 3 are the only things t
 python evals/test_checker.py
 ```
 
-Expected: `53/53 checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
+Expected: `59/59 checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
 
 **2. Calibrate the judge (every time `judge_prompt.md` or `rubric.md` changes, and at the start of each eval session)**
 

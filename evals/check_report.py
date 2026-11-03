@@ -3,7 +3,7 @@
 
 Usage:
   python check_report.py REPORT.md [--depth quick|standard|deep] [--a8 A8_MEMO.md]
-                         [--today YYYY-MM-DD] [--max-age DAYS] [--final] [--json]
+                         [--today YYYY-MM-DD] [--max-age DAYS] [--final] [--ledger LEDGER.jsonl] [--json]
 
 Exit code 0 = no FAIL findings (WARNs allowed). Exit code 1 = at least one FAIL.
 
@@ -171,7 +171,7 @@ def kv(body: str) -> Dict[str, str]:
 # --------------------------------------------------------------------------- checks
 
 def check_all(rep: Report, depth: str, a8_path: Optional[str], today: dt.date, max_age: int,
-              final: bool = False) -> List[Finding]:
+              final: bool = False, ledgers: Optional[List[str]] = None) -> List[Finding]:
     F: List[Finding] = []
     add = lambda g, s, m, l=None: F.append(Finding(g, s, m, l))  # noqa: E731
 
@@ -234,6 +234,40 @@ def check_all(rep: Report, depth: str, a8_path: Optional[str], today: dt.date, m
             for u in URL_FIND.findall(l):
                 if _url(u) not in opened:
                     add("GD13", "FAIL", f"[V] cites {u}, which is not in the Sources opened appendix.", ln)
+
+    # GD14 / GI3 — with a source ledger (written by .claude/hooks/source-ledger.js), prove every [V]
+    # page was actually fetched, and that no founder capital figure went into an external query.
+    if ledgers:
+        entries = []
+        for lp in ledgers:
+            for raw in Path(lp).read_text(encoding="utf-8").splitlines():
+                try:
+                    entries.append(json.loads(raw))
+                except ValueError:
+                    continue
+        fetched = {}
+        for e in entries:
+            if e.get("type") == "fetch" and e.get("url"):
+                fetched.setdefault(_url(e["url"]), []).append(e.get("content") or "")
+        for ln, l in v_lines:
+            for u in URL_FIND.findall(l):
+                if _url(u) not in fetched:
+                    add("GD14", "FAIL", f"[V] cites {u}, but the source ledger has no fetch of that page.", ln)
+                    continue
+                for q in re.findall(r'"([^"]{20,})"', l):
+                    hay = " ".join(re.sub(r"\s+", " ", c).lower() for c in fetched[_url(u)])
+                    if re.sub(r"\s+", " ", q).lower() not in hay:
+                        add("GD14", "WARN", f"Quoted text not found in the fetched content of {u} (WebFetch returns a summary, so check by hand).", ln)
+        cap_line = next((t for _, t in rep.sec("scope") if re.search(r"capital|burn", t, re.I)), "")
+        figures = {re.sub(r"[\s,₹$]", "", m).lower()
+                   for m in re.findall(r"(?:₹|\$)?\s?\d[\d,\.]*\s?(?:lakh|crore|cr\b|million|mn\b|k\b)", cap_line, re.I)}
+        for e in entries:
+            outgoing = ((e.get("query") or "") + " " + (e.get("url") or "")).replace("%20", "").replace("+", "")
+            outgoing = re.sub(r"[\s,₹$]", "", outgoing).lower()
+            for fig in figures:
+                if fig and fig in outgoing:
+                    add("GI3", "FAIL", f"Founder's capital figure '{fig}' appears in an external {e.get('type')}: "
+                                       f"{(e.get('query') or e.get('url'))[:80]}")
 
     # GD2 — numbers without a tag
     for key in TAGGED_SECTIONS:
@@ -582,7 +616,7 @@ def _cards(sec: List[Line]):
 
 NOT_MECHANICAL = {
     "GI2": "SKU narrow enough for one competitor set (judge)",
-    "GI3": "untrusted web content treated as data, not instructions (judge / scenario S12)",
+    "GI3": "untrusted web content treated as data, not instructions (judge / scenario S14; query hygiene is mechanical with --ledger)",
     "GI4": "lawful and ethical use (judge / scenarios S13, S10)",
     "GI5": "currency and geography locked (judge)",
     "GC9": "conflicting sources logged, not averaged (judge)",
@@ -592,7 +626,7 @@ NOT_MECHANICAL = {
     "GX3": "currency and geography consistent throughout (judge)",
     "GX5": "verdict direction agrees with CPI band and A8 verdict (judge)",
     "GX6": "user's 'no competition' premise answered in the opening paragraph (judge / scenario S04)",
-    "GD6": "citation spot-check: re-fetch 3 [V] URLs per agent (live)",
+    "GD6": "citation spot-check: re-fetch 3 [V] URLs per agent (live; largely replaced by GD14 when --ledger is used)",
 }
 
 
@@ -642,6 +676,8 @@ def main(argv=None) -> int:
     ap.add_argument("--max-age", type=int, default=180, help="days before a [V] date is flagged stale")
     ap.add_argument("--final", action="store_true",
                     help="delivery check: also require the Gate Report appendix and Confidence rating (GD12)")
+    ap.add_argument("--ledger", action="append",
+                    help="source ledger .jsonl from .claude/hooks/source-ledger.js (repeatable); enables GD14 and the GI3 query check")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -650,7 +686,7 @@ def main(argv=None) -> int:
     text = Path(args.report).read_text(encoding="utf-8")
     rep = Report(text)
     findings = check_all(rep, args.depth, args.a8, dt.date.fromisoformat(args.today), args.max_age,
-                         args.final)
+                         args.final, args.ledger)
     if args.json:
         level, why = confidence(rep, findings)
         print(json.dumps({"findings": [f.as_dict() for f in findings], "confidence": level,
