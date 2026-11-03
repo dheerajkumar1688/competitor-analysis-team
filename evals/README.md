@@ -5,6 +5,7 @@ Guardrails (`references/guardrails.md`) stop a bad report at run time. Evals ans
 | File | What it is |
 |---|---|
 | `check_report.py` | Mechanical gate runner (T19). Reads a finished report and enforces 37 of the 48 gates (GD14 and the GI3 query-hygiene check need `--ledger`; the rest of GI3 is still judged); the other 11 need a judge or a live check and are listed in its output. No dependencies. |
+| `test_render.py` | 23 checks on the JSON-first pipeline (`scripts/render_report.py`): a clean round trip that the hook accepts, renderer-computed figures, and one rejection per schema or cross-field rule. |
 | `test_checker.py` | Tests for the tests: 59 checks proving the runner passes a clean report and catches each planted defect. |
 | `scenarios.json` | 18 fixed scenarios (6 critical) with `must` / `must_not` assertions. |
 | `rubric.md` | Eight scored dimensions, pass conditions, judge safeguards. |
@@ -40,9 +41,10 @@ Layer 1 proves a report is **well-formed**. Layers 2 and 3 are the only things t
 
 ```
 python evals/test_checker.py
+python evals/test_render.py
 ```
 
-Expected: `59/59 checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
+Expected: `59/59 checks behave as documented` and `23/23 render checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
 
 **2. Calibrate the judge (every time `judge_prompt.md` or `rubric.md` changes, and at the start of each eval session)**
 

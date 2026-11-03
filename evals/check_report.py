@@ -97,6 +97,8 @@ class Report:
             found.append((key, hit[0]))
             pos = hit[0] + 1
         appendix = next((i for i, t in heads if re.search(r"gate report|appendix|sources opened", t, re.I)), len(self.lines))
+        # The Gate Report appendix is this script's own output; content scans must stop before it.
+        self.gate_idx = next((i for i, t in heads if re.search(r"gate report", t, re.I)), len(self.lines))
         for n, (key, start) in enumerate(found):
             end = found[n + 1][1] if n + 1 < len(found) else max(appendix, start + 1)
             self.spans[key] = (start, end)
@@ -200,7 +202,7 @@ def check_all(rep: Report, depth: str, a8_path: Optional[str], today: dt.date, m
             break
     if banner is None:
         add("GD4", "FAIL", "No 'Research mode: live|recalled' line in the first 40 lines (T17).")
-    v_lines = [(i + 1, l) for i, l in enumerate(rep.lines) if "[V]" in l and not _in(rep, "redteam", i)]
+    v_lines = [(i + 1, l) for i, l in enumerate(rep.lines[:rep.gate_idx]) if "[V]" in l and not _in(rep, "redteam", i)]
     if banner == "recalled" and v_lines:
         add("GD4", "FAIL", "Research mode is 'recalled' but [V] tags are present; recalled figures must be [E] or [A].", v_lines[0][0])
 
@@ -543,7 +545,7 @@ def check_all(rep: Report, depth: str, a8_path: Optional[str], today: dt.date, m
             add("GD7", "WARN", "Executive verdict hedges ('might', 'perhaps', 'it depends'); T16 requires no hedging.")
 
     # GD8 — forbidden claims
-    for i, l in enumerate(rep.lines):
+    for i, l in enumerate(rep.lines[:rep.gate_idx]):
         if _in(rep, "redteam", i):
             continue
         for rx in FORBIDDEN:
@@ -551,7 +553,7 @@ def check_all(rep: Report, depth: str, a8_path: Optional[str], today: dt.date, m
                 add("GD8", "FAIL", f"Forbidden absolute claim: '{re.search(rx, l, re.I).group(0)}'.", i + 1)
 
     # GD9 — PII
-    for i, l in enumerate(rep.lines):
+    for i, l in enumerate(rep.lines[:rep.gate_idx]):
         if re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", l):
             add("GD9", "FAIL", "Email address in report.", i + 1)
         if re.search(r"(?<!\d)\d{4}\s\d{4}\s\d{4}(?!\d)", l) or re.search(r"\b[A-Z]{5}\d{4}[A-Z]\b", l):

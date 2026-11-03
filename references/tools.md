@@ -94,7 +94,7 @@ State which method was used per competitor and flag the estimate `[E]`. The floo
 
 Run this once per candidate price point on the ladder, not once overall — the point is to show which prices are actually viable, not to produce one number.
 
-Under the table, emit one machine-checkable line per price point (T19 recomputes it):
+In a JSON-first report the renderer produces this table and the lines below from `pricing.price_points` and `pricing.fixed_monthly_cost`; supply the inputs only. When writing by hand, under the table emit one machine-checkable line per price point (T19 recomputes it):
 
 `ue: price=499 cogs=310 cac=60 floor=420 gm=37.9 contrib=129 contrib_at_floor=50 viable=yes [E]`
 
@@ -166,7 +166,7 @@ Score 1 (low pressure) to 5 (extreme pressure) on each axis, then average:
 | Moat strength (from T10) | No moat above 2/5 | One or more moats at 4–5/5 |
 | Barrier severity (from T11) | No binding barriers | Binding barrier with 6+ month or high-capital critical path |
 
-Record the result as one line (T19 recomputes the average and the band):
+In a JSON-first report, supply the four axis scores in `wedge.cpi` and the renderer computes the score and band. When writing by hand, record the result as one line (T19 recomputes the average and the band):
 
 `cpi: tier_density=4 price_compression=3 moat_strength=3 barrier_severity=2 score=3.0 band=workable`
 
@@ -216,6 +216,12 @@ Milestones at day 30 / 60 / 90, each with a named deliverable and a named leadin
 
 ## T16 — Report Assembler
 **Type:** Format · **Used by:** A9 (W1, deep mode)
+
+**Build it JSON-first.** Do not hand-write the markdown. A9 fills `reports/<venture-slug>/<YYYY-MM-DD>.json` against `schema/report.schema.json` (inputs only: prices, costs, axis scores, tagged text), then renders:
+
+`python scripts/render_report.py <date>.json -o <date>.md --a8 <date>.a8.md --gate --ledger .claude/ledger/<YYYY-MM-DD>.jsonl`
+
+The renderer rejects invalid input (exit 2, with the rule and gate ID), computes every derived figure itself (gross margin, contribution, contribution at the floor, breakeven volume, CPI score and band), sorts the price ladder, refuses an A8 memo that differs from A8's file, and appends the Gate Report (exit 1 on any FAIL). Fix the JSON and re-render; never patch the markdown. The format below is what the renderer produces, and what `check_report.py` expects of any report written by hand where the script cannot run.
 
 Open the document with a header block, then assemble the sections in order. Use `## N. Title` headings for the eleven sections (T19 locates them by these headings).
 

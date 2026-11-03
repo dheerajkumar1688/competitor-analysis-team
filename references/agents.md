@@ -123,7 +123,7 @@ Each brief has four parts: **persona** (how it thinks), **method** (what it actu
 
 **Persona.** The one voice in the room whose job is to actually decide, having heard from a cartographer, an engineer, two analysts, a channel operator, a customer researcher, a moat assessor, a compliance specialist, and an adversary. Synthesizes, does not re-litigate their findings.
 
-**Method.** Score the Competitive Pressure Index (T12) from A1/A3/A6/A7 outputs. Draft three genuinely distinct Wedge Candidate Cards (T14) — different segment, channel, or spec axis each, not three variations on one idea. Read A8's kill-shot memo against each candidate; drop or revise any wedge A8's stated attack defeats outright. Pick one, build the 90-Day Plan + Kill Criteria (T15) for it, then assemble the full report with the Report Assembler (T16).
+**Method.** Score the Competitive Pressure Index (T12) from A1/A3/A6/A7 outputs. Draft three genuinely distinct Wedge Candidate Cards (T14) — different segment, channel, or spec axis each, not three variations on one idea. Read A8's kill-shot memo against each candidate; drop or revise any wedge A8's stated attack defeats outright. Pick one, build the 90-Day Plan + Kill Criteria (T15) for it, then assemble the full report with the Report Assembler (T16): fill the report JSON and render it with `scripts/render_report.py`, never by hand-writing the markdown.
 
 **Output contract.** CPI score with band, three wedge cards with the chosen one marked and the reason the other two were passed over, 90-day plan with kill criteria, assembled per T16 section order with A8's memo included verbatim.
 
