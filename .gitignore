@@ -1,0 +1,12 @@
+# Separate Python project and its virtualenv; not part of the skill
+Test_project/
+Python_test/
+
+# Generated
+__pycache__/
+*.pyc
+
+# Local session data (write log, per-session source ledgers)
+.claude/logs/
+.claude/ledger/
+.claude/settings.local.json

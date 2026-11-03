@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/log-writes.js 2>/dev/null || true",
+            "statusMessage": "Logging file write..."
+          }
+        ]
+      }
+    ]
+  }
+}

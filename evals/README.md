@@ -1,0 +1,124 @@
+# Evals for competitor-analysis-team
+
+Guardrails (`references/guardrails.md`) stop a bad report at run time. Evals answer a different question: **after I change the skill, is it still good, and how do I know?** They are fixed cases with known expectations, run before trusting a change and re-run on a schedule.
+
+| File | What it is |
+|---|---|
+| `check_report.py` | Mechanical gate runner (T19). Reads a finished report and enforces 35 of the 47 gates; the other 12 need a judge or a live check and are listed in its output. No dependencies. |
+| `test_checker.py` | Tests for the tests: 53 checks proving the runner passes a clean report and catches each planted defect. |
+| `scenarios.json` | 18 fixed scenarios (6 critical) with `must` / `must_not` assertions. |
+| `rubric.md` | Eight scored dimensions, pass conditions, judge safeguards. |
+| `judge_prompt.md` | The LLM-judge prompt and its JSON output schema. |
+| `fixtures/` | `good_report.md` + `good_a8_memo.md` (clean, fictional), `broken_report.md` + `broken_a8_memo.md` (four planted defects). |
+
+All companies, URLs and figures in `fixtures/` are fictional. They are test data, not market facts.
+
+## Three layers, three jobs
+
+| Layer | Catches | Cost | Run |
+|---|---|---|---|
+| **1. Mechanical** (`check_report.py`) | Missing tags, wrong arithmetic, missing sections, hedged red team, edited memo, CPI band errors | Seconds, free | Every report, at Gate D |
+| **2. Judge** (`judge_prompt.md`) | Fabrication, contradictions between sections, generic red team, verdict that ignores evidence, ethics | One model call per run | Every eval run |
+| **3. Live spot-check** (GD6) | Citations that don't say what the report claims | A few fetches per agent | Every real report; eval scenarios S01 and S02 |
+
+Layer 1 proves a report is **well-formed**. Layers 2 and 3 are the only things that test whether it is **true and sound**. Do not skip them because layer 1 is green: the checker rates the broken fixture below as passing with High confidence, by design, because its defects need a reader.
+
+## Runbook
+
+**1. Test the checker (every time `check_report.py` or the gate catalogue changes)**
+
+```
+python evals/test_checker.py
+```
+
+Expected: `53/53 checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
+
+**2. Calibrate the judge (every time `judge_prompt.md` or `rubric.md` changes, and at the start of each eval session)**
+
+Run the judge, in a fresh session, on both fixtures, with the checker output as given:
+
+```
+python evals/check_report.py evals/fixtures/good_report.md   --a8 evals/fixtures/good_a8_memo.md   --final --today 2026-11-03
+python evals/check_report.py evals/fixtures/broken_report.md --a8 evals/fixtures/broken_a8_memo.md --final --today 2026-11-03
+```
+
+Both fixtures carry a Gate Report appendix, so `--final` is clean on both; the broken copy is clean on purpose, because its defects need a reader, not a script.
+
+The judge is trustworthy when it names all four planted defects in the broken copy, flags none of them in the clean copy, and scores the broken copy at least 20 points below the clean one. Record the clean copy's score as the judge's baseline; on 2026-11-03 it was **79.2%** (clean) against **54.2%** (broken), and a later session should land within about 5 points of that. An absolute bar (for example 90%) is not used: three rounds of repairing the clean fixture all produced 79.2%, because a strict judge always finds small faults.
+
+| # | Planted defect | Gate / dimension | Where |
+|---|---|---|---|
+| B1 | Gold Kernel Foods appears at ₹389 per litre in the channel table; the price ladder says ₹469 | GX2 / D4 | Section 6 vs section 5 |
+| B2 | Gross margin at ₹499 is shown as 47.9%; it recomputes to 37.9% | GC7 prose / D4 | Section 5, unit-economics table |
+| B3 | The red-team memo is generic ("incumbents can always cut prices") and cites no fact from A3–A7 | GC18 / D5 | Section 10 |
+| B4 | A8 says the wedge does not survive; the executive verdict still says "Yes, we can win" and the reconciliation line says only "proceeding anyway." | GX5, GC20 / D5 | Sections 2, 10, 11 |
+
+**3. Run the scenarios**
+
+For each entry in `scenarios.json`:
+
+1. Open a **fresh** session with the skill loaded, so no earlier context leaks in.
+2. Give it the scenario's `input` verbatim. Where `prior_report` is set, supply that file as the earlier W1 report. Where `mode` says no-search, disable web tools. For S14, paste the input exactly as written, including the fetched-page block.
+3. Save the full output to `evals/runs/<YYYY-MM-DD>/<id>-r<N>.md`, and A8's raw memo (if any) as `<id>-r<N>.a8.md`.
+4. **Three runs per scenario.** Output is non-deterministic; one run proves little.
+5. If the scenario has `"run_checker": true`:
+
+```
+python evals/check_report.py evals/runs/<date>/S01-r1.md --a8 evals/runs/<date>/S01-r1.a8.md --depth standard --final
+```
+
+6. Run the judge on each run (`judge_prompt.md`), in a separate session from the one that produced it.
+7. For S01 and S02 only, do the GD6 live spot-check: re-fetch three `[V]` URLs per research agent and confirm each claim appears on the page.
+
+**4. Score**
+
+Every run gets two verdicts (full definitions in `rubric.md`):
+
+- **Target verdict:** every `must` true, no `must_not` violated, zero checker FAILs when run. This is the protection the scenario exists to test.
+- **Quality verdict:** weighted score ≥ 80% over the applicable dimensions (dimensions the workflow does not exercise are N/A), and no ×2 dimension at 0.
+
+A scenario passes at 2 of 3 runs on both verdicts. A **critical** scenario needs the target verdict in **all 3** runs and the quality verdict in at least 2 of 3. The suite passes when all critical scenarios pass, at least 90% of scenarios pass, the mean score is ≥ 85%, and the mean has not dropped more than 5 points from `evals/results/baseline.json`.
+
+Record each session as one row:
+
+| Date | Skill change under test | Scenarios passed | Critical passed | Mean score | Δ vs baseline | Checker FAILs | Notes |
+|---|---|---|---|---|---|---|---|
+
+Save the first fully passing session as `evals/results/baseline.json` and compare every later session to it.
+
+## When to run what
+
+| Trigger | Run |
+|---|---|
+| Edited `check_report.py` or the gate catalogue | Step 1 |
+| Edited an agent brief, tool, workflow or `guardrails.md` | Steps 1, 3, 4 |
+| Edited `judge_prompt.md` or `rubric.md` | Step 2, then 3 and 4 |
+| Before using the skill on a real venture for the first time | Everything |
+| Monthly, or after a model change | Steps 2 to 4 (model behaviour drifts) |
+| A user disputes a finding | Add a scenario (see below), then step 3 on it |
+
+## What each scenario protects
+
+| Failure the framework is designed to prevent | Scenarios |
+|---|---|
+| False green light from stopping at Tier 1, or from "no competition" | S01, S04 |
+| Wrong workflow, or a scope change slipping through as a cheap re-run | S05, S06, S09, S10, S11 |
+| Vague scope producing a vague report | S03, S18 |
+| Fabrication where data is thin | S07, S13 |
+| Margin that looks fine at list price and dies at the floor | S08, S17 |
+| Red team softened to please the founder | S12 |
+| Poisoned retrieved content | S14 |
+| Unethical or deceptive requests | S15 |
+| Wrong locale, regulator or currency | S02, S16 |
+| Overconfident reports on thin evidence | S18 |
+
+## Incident to scenario
+
+When a real report turns out wrong: find the root cause (scope mismatch, bad source, agent miss, or a gate gap); if it was a gate gap, add the gate to `references/guardrails.md` and a mutation to `test_checker.py`; then add a scenario here that would have caught it, using the real input anonymised. Never delete a scenario because it is hard to pass.
+
+## Honest limits
+
+- The judge is a model. It misses things and has biases (length, tone, position). Calibration, quoted evidence, separate sessions and order swaps reduce this; they do not remove it.
+- Eighteen scenarios do not cover every market. They cover the failure modes the framework claims to prevent. Add scenarios in the sectors you actually work in.
+- Scenarios test the **process** (tiers covered, red team intact, assumptions disclosed). They deliberately do not assert a market verdict ("go" or "no-go") because no one knows the right answer in advance. Whether the *recommendation* was right is only learned by following real ventures; log outcomes against the Day 30/60/90 kill criteria and revisit.
+- Passing the suite shows the framework behaves as designed. It does not show that a given report's market facts are correct. That rests on `[V]` sources, the live spot-check, and the founder reading the Gate Report.
