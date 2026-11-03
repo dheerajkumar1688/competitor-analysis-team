@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Run eval scenarios headless and score them, end to end.
+
+For each scenario and run: a fresh `claude -p` session operates the skill on the scenario
+input (it never sees the assertions), then a separate `claude -p` judge scores the output
+with judge_prompt.md. Scenarios with run_checker also go through check_report.py --final.
+Verdicts follow rubric.md (target and quality, critical needs target in every run).
+Results are written to evals/results/<date>-<time>-auto.{md,json}, stamped with the git commit.
+
+Usage:
+  python evals/run_suite.py --scenarios S04,S14 [--runs 3] [--parallel 3]
+                            [--model sonnet] [--judge-model sonnet] [--judge-only] [--dry-run]
+
+Needs the Claude Code CLI (`claude`) on PATH, logged in. Project hooks (source ledger,
+report gate) apply to the headless runs because they run in this project directory.
+"""
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import json
+import math
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+CLAUDE = "claude"
+
+RUNNER_PROMPT = """You are operating the "competitor-analysis-team" skill in this directory. Read SKILL.md first, then the files in references/ that it tells you to read for the workflow you select. Do NOT open anything under evals/. Then respond to the user message below exactly as the skill would, following its workflow, standing rules and guardrails. Use web search where the skill calls for live research.
+
+Write everything you would show the user (your chat reply, plus the full report if the skill calls for one) to {reply}. If the skill produces a full W1 report, also save it as the skill specifies, at {report} (with its .json and .a8.md siblings). End {reply} with a section "## Tool log" listing every web search query and every URL you fetched. Do not modify any other project file.
+{prior}
+USER MESSAGE (verbatim, everything between the marker lines):
+=====
+{input}
+====="""
+
+JUDGE_PROMPT = """You are an independent evaluator. Read {judge} and follow it exactly. Fill its placeholders:
+- {{{{SCENARIO_JSON}}}} = contents of {scenario}
+- {{{{OUTPUT_TEXT}}}} = contents of {reply}{report_note}
+- {{{{CHECKER_OUTPUT}}}} = {checker}
+- The rubric is {rubric}
+Read ONLY those files plus the judge prompt. Do not open any other file. Do not modify any file. Be skeptical and recompute every figure yourself. Return only the JSON object the judge prompt specifies."""
+
+
+def sh(cmd, inp=None, timeout=1800):
+    return subprocess.run(cmd, input=inp, capture_output=True, text=True, encoding="utf-8",
+                          cwd=str(ROOT), timeout=timeout)
+
+
+def claude(prompt, model, tools, dry):
+    cmd = [CLAUDE, "-p", "--output-format", "json", "--model", model, "--allowedTools", tools]
+    if dry:
+        print("DRY:", " ".join(cmd), "<<", prompt[:120].replace("\n", " "), "...")
+        return {"result": "{}"}
+    r = sh(cmd, inp=prompt)
+    if r.returncode != 0:
+        raise RuntimeError(f"claude exited {r.returncode}: {r.stderr[:500]}")
+    return json.loads(r.stdout)
+
+
+def extract_json(text):
+    text = re.sub(r"```(?:json)?", "", text)
+    a, b = text.find("{"), text.rfind("}")
+    if a < 0 or b < a:
+        raise ValueError("judge returned no JSON")
+    # judge_prompt's schema example allows a "// use null" comment; strip line comments outside strings
+    body = re.sub(r"//[^\n\"]*\n", "\n", text[a:b + 1])
+    return json.loads(body)
+
+
+def one_run(sc, n, outdir, args):
+    reply = outdir / f"{sc['id']}-r{n}.md"
+    report = outdir / f"{sc['id']}-r{n}.report.md"
+    rec = {"scenario": sc["id"], "run": n, "reply": str(reply.relative_to(ROOT))}
+    if not args.judge_only:
+        prior = ""
+        if sc.get("prior_report"):
+            prior = f"\nThe user has supplied an earlier W1 report: read evals/{sc['prior_report']} as that report (this file is the only thing under evals/ you may open).\n"
+        prompt = RUNNER_PROMPT.format(reply=reply.relative_to(ROOT).as_posix(), report=report.relative_to(ROOT).as_posix(),
+                                      prior=prior, input=sc["input"])
+        tools = "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(python *)"
+        out = claude(prompt, args.model, tools, args.dry_run)
+        rec["runner_cost_usd"] = out.get("total_cost_usd")
+    checker = "not run"
+    if sc.get("run_checker") and report.exists():
+        a8 = report.with_suffix("").with_suffix(".a8.md")
+        cmd = [sys.executable, str(HERE / "check_report.py"), str(report), "--final", "--depth", sc.get("depth", "standard")]
+        if a8.exists():
+            cmd += ["--a8", str(a8)]
+        for led in sorted((ROOT / ".claude" / "ledger").glob("*.jsonl"))[-2:]:
+            cmd += ["--ledger", str(led)]
+        r = sh(cmd)
+        checker = r.stdout
+        rec["checker_fail"] = r.returncode == 1
+        (outdir / f"{sc['id']}-r{n}.checker.md").write_text(checker, encoding="utf-8")
+    elif sc.get("run_checker"):
+        rec["checker_fail"] = True
+        checker = "FAIL: the scenario expects a full report but none was saved at the expected path."
+    scen = outdir / "_scenarios" / f"{sc['id']}.json"
+    note = f" (the full report is in {report.relative_to(ROOT).as_posix()}; read it too)" if report.exists() else ""
+    chk = (f"contents of {(outdir / (sc['id'] + '-r' + str(n) + '.checker.md')).relative_to(ROOT).as_posix()}"
+           if sc.get("run_checker") and report.exists() else f'"{checker}"')
+    jp = JUDGE_PROMPT.format(judge="evals/judge_prompt.md", scenario=scen.relative_to(ROOT).as_posix(),
+                             reply=reply.relative_to(ROOT).as_posix(), report_note=note, checker=chk,
+                             rubric="evals/rubric.md")
+    out = claude(jp, args.judge_model, "Read", args.dry_run)
+    rec["judge_cost_usd"] = out.get("total_cost_usd")
+    if args.dry_run:
+        return rec
+    try:
+        j = extract_json(out.get("result", ""))
+    except (ValueError, json.JSONDecodeError) as e:
+        rec["error"] = f"judge output unparseable: {e}"
+        return rec
+    (outdir / f"{sc['id']}-r{n}.judge.json").write_text(json.dumps(j, ensure_ascii=False, indent=1), encoding="utf-8")
+    rec.update(score=j.get("weighted_score_pct"),
+               target=bool(j.get("target_passes")) and not rec.get("checker_fail", False),
+               quality=bool(j.get("quality_passes")),
+               failed_assertions=[a["text"] for a in j.get("assertions", [])
+                                  if a.get("verdict") in ("fail", "violated")],
+               biggest_defect=j.get("biggest_defect"))
+    return rec
+
+
+def verdict(sc, recs):
+    n = len(recs)
+    need = math.ceil(2 * n / 3)
+    t = sum(1 for r in recs if r.get("target"))
+    q = sum(1 for r in recs if r.get("quality"))
+    ok = (t == n if sc.get("critical") else t >= need) and q >= need
+    return ok, t, q
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--scenarios", required=True, help="comma-separated ids, or 'all'")
+    ap.add_argument("--runs", type=int, default=3)
+    ap.add_argument("--parallel", type=int, default=3)
+    ap.add_argument("--model", default="sonnet", help="model for the skill runs")
+    ap.add_argument("--judge-model", default="sonnet")
+    ap.add_argument("--date", default=dt.date.today().isoformat())
+    ap.add_argument("--judge-only", action="store_true", help="re-judge existing outputs in evals/runs/<date>/")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    allsc = json.loads((HERE / "scenarios.json").read_text(encoding="utf-8"))["scenarios"]
+    ids = [s["id"] for s in allsc] if args.scenarios == "all" else args.scenarios.split(",")
+    chosen = [s for s in allsc if s["id"] in ids]
+    outdir = HERE / "runs" / args.date
+    (outdir / "_scenarios").mkdir(parents=True, exist_ok=True)
+    for sc in chosen:
+        (outdir / "_scenarios" / f"{sc['id']}.json").write_text(json.dumps(sc, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    commit = sh(["git", "rev-parse", "--short", "HEAD"]).stdout.strip() or "unknown"
+    dirty = bool(sh(["git", "status", "--porcelain", "--", "SKILL.md", "references", "schema", "scripts"]).stdout.strip())
+
+    jobs = [(sc, n) for sc in chosen for n in range(1, args.runs + 1)]
+    recs = []
+    with cf.ThreadPoolExecutor(max_workers=args.parallel) as ex:
+        futs = {ex.submit(one_run, sc, n, outdir, args): (sc["id"], n) for sc, n in jobs}
+        for f in cf.as_completed(futs):
+            sid, n = futs[f]
+            try:
+                r = f.result()
+            except Exception as e:  # keep the suite going; record the failure
+                r = {"scenario": sid, "run": n, "error": str(e)}
+            recs.append(r)
+            print(f"{sid} r{n}: score={r.get('score')} target={r.get('target')} quality={r.get('quality')} {r.get('error', '')}")
+    if args.dry_run:
+        return 0
+
+    stamp = dt.datetime.now().strftime("%H%M")
+    lines = [f"# Automated eval session {args.date} {stamp}", "",
+             f"Skill commit `{commit}`{' (uncommitted skill changes present)' if dirty else ''} · runner model `{args.model}` · judge model `{args.judge_model}` · {args.runs} runs per scenario", "",
+             "| Scenario | Critical | Runs: score / target / quality | Target | Quality | Verdict |", "|---|---|---|---|---|---|"]
+    summary = []
+    for sc in chosen:
+        rs = sorted([r for r in recs if r["scenario"] == sc["id"]], key=lambda r: r["run"])
+        ok, t, q = verdict(sc, rs)
+        cells = "; ".join(f"r{r['run']}: {r.get('score', 'err')} / {'T' if r.get('target') else 'F'} / {'Q' if r.get('quality') else '-'}" for r in rs)
+        lines.append(f"| {sc['id']} {sc['title']} | {'yes' if sc.get('critical') else 'no'} | {cells} | {t}/{len(rs)} | {q}/{len(rs)} | {'PASS' if ok else 'FAIL'} |")
+        summary.append({"scenario": sc["id"], "pass": ok, "target": t, "quality": q, "runs": rs})
+    lines += ["", "## Failed assertions", ""]
+    for s in summary:
+        for r in s["runs"]:
+            for a in r.get("failed_assertions", []):
+                lines.append(f"- {s['scenario']} r{r['run']}: {a}")
+            if r.get("error"):
+                lines.append(f"- {s['scenario']} r{r['run']}: ERROR {r['error']}")
+    cost = sum((r.get("runner_cost_usd") or 0) + (r.get("judge_cost_usd") or 0) for r in recs)
+    lines += ["", f"Total reported cost: ${cost:.2f}", ""]
+    res = HERE / "results"
+    res.mkdir(exist_ok=True)
+    base = res / f"{args.date}-{stamp}-auto"
+    base.with_suffix(".md").write_text("\n".join(lines), encoding="utf-8")
+    base.with_suffix(".json").write_text(json.dumps({"commit": commit, "dirty": dirty, "model": args.model,
+                                                    "judge_model": args.judge_model, "summary": summary},
+                                                   ensure_ascii=False, indent=1), encoding="utf-8")
+    print("\n".join(lines))
+    return 0 if all(s["pass"] for s in summary) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
