@@ -77,7 +77,7 @@ python evals/run_suite.py --scenarios all            # the full suite
 python evals/run_suite.py --scenarios S04 --judge-only --date 2026-11-04   # re-judge saved outputs
 ```
 
-Each run is a fresh headless `claude -p` session that sees only the skill and the scenario input; each judge is a separate session. Results land in `evals/results/<date>-<time>-auto.md` and `.json`, stamped with the git commit (and flagged if the skill has uncommitted changes). Keep `--model` fixed across sessions you want to compare; the 2026-11-03 session used Sonnet.
+Each run is a fresh headless `claude -p` session that sees only the skill and the scenario input; each judge is a separate session. The runner also runs `check_report.py --final` (with the source ledger) on every full report a run saves, whatever the scenario's `run_checker` flag says, and a checker FAIL fails the run's target verdict: under `claude -p` the `report-gate` hook fires but its feedback does not reach the model, so the suite enforces the gates itself. Results land in `evals/results/<date>-<time>-auto.md` and `.json`, stamped with the git commit (and flagged if the skill has uncommitted changes). Keep `--model` fixed across sessions you want to compare; the 2026-11-03 session used Sonnet.
 
 Manual, for each entry in `scenarios.json`:
 

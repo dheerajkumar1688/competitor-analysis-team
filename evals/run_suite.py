@@ -85,7 +85,10 @@ def one_run(sc, n, outdir, args):
         out = claude(prompt, args.model, tools, args.dry_run)
         rec["runner_cost_usd"] = out.get("total_cost_usd")
     checker = "not run"
-    if sc.get("run_checker") and report.exists():
+    # Enforce the gates here: the report-gate hook cannot hand its findings back to the model under
+    # `claude -p`, so any saved full report is checked regardless of the scenario's run_checker flag.
+    has_report = report.exists()
+    if has_report:
         a8 = report.with_suffix("").with_suffix(".a8.md")
         cmd = [sys.executable, str(HERE / "check_report.py"), str(report), "--final", "--depth", sc.get("depth", "standard")]
         if a8.exists():
@@ -102,7 +105,7 @@ def one_run(sc, n, outdir, args):
     scen = outdir / "_scenarios" / f"{sc['id']}.json"
     note = f" (the full report is in {report.relative_to(ROOT).as_posix()}; read it too)" if report.exists() else ""
     chk = (f"contents of {(outdir / (sc['id'] + '-r' + str(n) + '.checker.md')).relative_to(ROOT).as_posix()}"
-           if sc.get("run_checker") and report.exists() else f'"{checker}"')
+           if has_report else f'"{checker}"')
     jp = JUDGE_PROMPT.format(judge="evals/judge_prompt.md", scenario=scen.relative_to(ROOT).as_posix(),
                              reply=reply.relative_to(ROOT).as_posix(), report_note=note, checker=chk,
                              rubric="evals/rubric.md")
