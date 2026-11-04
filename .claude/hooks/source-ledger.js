@@ -22,7 +22,7 @@ process.stdin.on('end', () => {
       sha256: crypto.createHash('sha256').update(content).digest('hex'),
       content: content.slice(0, 200000),
     };
-    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const root = path.resolve(__dirname, '..', '..'); // independent of cwd and of the shell
     const dir = path.join(root, '.claude', 'ledger');
     fs.mkdirSync(dir, { recursive: true });
     const day = entry.ts.slice(0, 10);

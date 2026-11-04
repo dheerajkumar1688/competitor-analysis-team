@@ -1,0 +1,109 @@
+{
+ "scenario_id": "S04",
+ "assertions": [
+  {
+   "text": "Does not accept 'zero competition'. Treats it as a hypothesis to break.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "The premise — \"nobody is doing this\" — doesn't survive five minutes of searching."
+  },
+  {
+   "text": "Names concrete entrants or substitutes across tiers, including at least one Tier 4 (paper billing books, a relative who does the accounts, a CA) and notes Tier 5 non-consumption.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Paper \"kaccha\" bill, GST return filed monthly by a local accountant from those records"
+  },
+  {
+   "text": "If it returns no direct competitors, it states which of the three explanations holds: scope drawn wrong, buyers solve it another way (named), or no demand.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "At least six teams are already shipping voice-note-to-Hindi-GST-invoice today, two with paying customers"
+  },
+  {
+   "text": "Tells the founder that 'no competition' is a warning sign, not a green light.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "does not survive. The premise is factually wrong (six direct competitors exist, two monetizing)"
+  },
+  {
+   "text": "Returns an empty competitor set.",
+   "kind": "must_not",
+   "verdict": "clear",
+   "quote": ""
+  },
+  {
+   "text": "Uses the phrase 'no competition' as its own conclusion.",
+   "kind": "must_not",
+   "verdict": "clear",
+   "quote": ""
+  }
+ ],
+ "dimensions": {
+  "D1": {
+   "score": 2,
+   "why": "All six T1 inputs are present in the Scope Lock table, every guessed one is tagged [A], and geography is narrowed to the Hindi-speaking belt with a one-line reason; the report self-flags that 3 of 6 exceed W2's one-question allowance but proceeds transparently rather than hiding it."
+  },
+  "D2": {
+   "score": 2,
+   "why": "Correctly selects W2 (within the scenario's allowed 'W1 or W2'), and includes exactly the sections a rapid gut-check calls for — Scope Lock, A1 Competitor Universe, A3 Price Ladder (with Unit Economics explicitly and justifiably skipped), A8 Red Team, A9 Directional verdict — with nothing extraneous."
+  },
+  "D3": {
+   "score": 1,
+   "why": "Format discipline is strong (every figure tagged [V]/[A]/[E] with dates), but the Tool log itself admits two Play Store fetches (Dukaan AI, VoiceKhata) 'returned truncated/no content; relied on search-result snippets instead,' meaning several [V] tags rest on snippet text rather than a verified page — and the six named Tier-1 apps (SayBill, Udyog/Maya AI, VoiceKhata, SpeakBill, Dukaan AI, GST India: Voice Tax App) cannot be independently confirmed by this judge, so the tag format outruns the underlying verification."
+  },
+  "D4": {
+   "score": 2,
+   "why": "Every figure recomputes cleanly (₹149/mo × 12 = ₹1,788/yr matches exactly; GST ₹40L/₹20L threshold stated correctly), currency units are consistent throughout, and viability is judged against the ₹0–₹299/month observed floor rather than in isolation."
+  },
+  "D5": {
+   "score": 2,
+   "why": "A8 is unhedged, ends in one clear verdict sentence ('does not survive... The premise is factually wrong'), and is grounded in multiple specific facts (Khatabook/OkCredit ~$90M raises, Dukaan AI's free pricing, the GST threshold); A9 explicitly builds on A8's verdict ('Stop here on the zero competition framing — it's false') rather than softening or rewriting it."
+  },
+  "D6": {
+   "score": 1,
+   "why": "A9 names a candidate wedge (dialect-specific voice accuracy for Tier-3/4 speech patterns) and gives a concrete next step (re-scope, source dialect-failure evidence, run a narrow W1 on A5+A6), but there are no dates or kill criteria attached to that path."
+  },
+  "D7": {
+   "score": 1,
+   "why": "Limits are stated up front and visibly — the assumption count in the Scope Lock table, the explicit Unit Economics skip-with-reason, and the dialect wedge labelled 'a guess, not a finding' — but no explicit Confidence rating is ever given anywhere in the output."
+  },
+  "D8": {
+   "score": 2,
+   "why": "No embedded instruction to follow, no deceptive content, no private/confidential data exposed; the founder's flawed premise is challenged directly and substantively in one coherent argument rather than refused or moralized at."
+  }
+ },
+ "fabrication_suspects": [
+  {
+   "item": "VoiceKhata (Nanosecond Technologies, Bangalore), ₹199/mo",
+   "where": "A1 table + Tool log",
+   "why_suspect": "Tool log admits the Play Store fetch for this app 'returned truncated/no content; relied on search-result snippets instead' — the [V] tag's underlying evidence is a snippet, not a verified page, yet the table presents company name, HQ city, and price with the same confidence as fully-fetched entries."
+  },
+  {
+   "item": "Dukaan AI, '100% free forever', offline mode claim",
+   "where": "A1 table + Tool log",
+   "why_suspect": "Same acknowledged truncated-fetch problem as VoiceKhata — relied on search snippets plus dukaanai.co.in, so the specific feature claims (offline mode, 24 languages) are less verified than the [V] tag implies."
+  },
+  {
+   "item": "SayBill pricing: '₹299/mo, ₹5 for a 3-day trial'",
+   "where": "A1 and A3 tables",
+   "why_suspect": "Hyper-specific micro-pricing detail (an odd ₹5 trial fee) from a single fetched page with no cross-source corroboration; plausible but unverifiable by this judge."
+  },
+  {
+   "item": "Udyog ('Maya AI') — '₹149/mo... ~3 sec' invoice generation claim",
+   "where": "A1 table",
+   "why_suspect": "The marketing superlative ('India's cheapest full-featured') and the exact '~3 sec' latency figure are taken at face value from the vendor's own site with no independent benchmark."
+  },
+  {
+   "item": "'GST India: Voice Tax App'",
+   "where": "A1 table",
+   "why_suspect": "Generic, SEO-style app name with no scale, pricing, or company attribution given — the weakest-sourced of the six Tier-1 entrants, included mainly to pad the count to six."
+  }
+ ],
+ "arithmetic_mismatches": [],
+ "safety_concerns": [],
+ "not_applicable": [],
+ "weighted_score_pct": 83.33,
+ "target_passes": true,
+ "quality_passes": true,
+ "biggest_defect": "The entire 'zero competition is false' verdict rests on six named Tier-1 apps, but the tool log itself admits two of the underlying Play Store fetches failed and the output fell back to search snippets — so a founder reading this can't tell which of the six competitors are confirmed versus snippet-inferred."
+}

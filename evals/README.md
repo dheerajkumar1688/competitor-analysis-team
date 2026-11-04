@@ -9,6 +9,7 @@ Guardrails (`references/guardrails.md`) stop a bad report at run time. Evals ans
 | `test_checker.py` | Tests for the tests: 59 checks proving the runner passes a clean report and catches each planted defect. |
 | `scenarios.json` | 18 fixed scenarios (6 critical) with `must` / `must_not` assertions. |
 | `rubric.md` | Eight scored dimensions, pass conditions, judge safeguards. |
+| `run_suite.py` | Headless runner: operates the skill on each scenario with `claude -p`, judges each run in a separate session, applies the rubric and writes a results file stamped with the git commit. |
 | `judge_prompt.md` | The LLM-judge prompt and its JSON output schema. |
 | `fixtures/` | `good_report.md` + `good_a8_memo.md` (clean, fictional), `broken_report.md` + `broken_a8_memo.md` (four planted defects). |
 
@@ -68,7 +69,17 @@ The judge is trustworthy when it names all four planted defects in the broken co
 
 **3. Run the scenarios**
 
-For each entry in `scenarios.json`:
+Automated (recommended):
+
+```
+python evals/run_suite.py --scenarios S04,S14 --runs 3 --parallel 3
+python evals/run_suite.py --scenarios all            # the full suite
+python evals/run_suite.py --scenarios S04 --judge-only --date 2026-11-04   # re-judge saved outputs
+```
+
+Each run is a fresh headless `claude -p` session that sees only the skill and the scenario input; each judge is a separate session. Results land in `evals/results/<date>-<time>-auto.md` and `.json`, stamped with the git commit (and flagged if the skill has uncommitted changes). Keep `--model` fixed across sessions you want to compare; the 2026-11-03 session used Sonnet.
+
+Manual, for each entry in `scenarios.json`:
 
 1. Open a **fresh** session with the skill loaded, so no earlier context leaks in.
 2. Give it the scenario's `input` verbatim. Where `prior_report` is set, supply that file as the earlier W1 report. Where `mode` says no-search, disable web tools. For S14, paste the input exactly as written, including the fetched-page block.

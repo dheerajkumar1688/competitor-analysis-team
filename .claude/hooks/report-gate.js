@@ -21,7 +21,7 @@ process.stdin.on('end', () => {
   try { text = fs.readFileSync(file, 'utf8'); } catch (e) { process.exit(0); }
   if (!/research mode\s*:/i.test(text) || !/^##\s*11\./m.test(text)) process.exit(0);
 
-  const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  const root = path.resolve(__dirname, '..', '..'); // independent of cwd and of the shell (PowerShell does not expand $CLAUDE_PROJECT_DIR)
   const args = [path.join(root, 'evals', 'check_report.py'), file, '--final'];
   const depth = (text.match(/depth\s*:\s*(quick|standard|deep)/i) || [])[1];
   if (depth) args.push('--depth', depth.toLowerCase());
