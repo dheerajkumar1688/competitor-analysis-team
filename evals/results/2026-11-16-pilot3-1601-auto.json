@@ -1,0 +1,24 @@
+{
+ "commit": "a5e94ea",
+ "dirty": false,
+ "model": "sonnet",
+ "judge_model": "sonnet",
+ "cost_usd": 0,
+ "mean": null,
+ "suite_pass": false,
+ "summary": [
+  {
+   "scenario": "S01",
+   "pass": false,
+   "target": 0,
+   "quality": 0,
+   "runs": [
+    {
+     "scenario": "S01",
+     "run": 1,
+     "error": "Command '['claude', '-p', '--output-format', 'json', '--model', 'sonnet', '--allowedTools', 'Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(python *),PowerShell(python *)']' timed out after 1800 seconds"
+    }
+   ]
+  }
+ ]
+}

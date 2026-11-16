@@ -28,6 +28,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 CLAUDE = "claude"
+RUN_TIMEOUT = 5400  # seconds per claude -p session; a W1 run with its repair loop needs more than 30 minutes (pilot 2026-11-16)
 
 RUNNER_PROMPT = """You are operating the "competitor-analysis-team" skill in this directory. Read SKILL.md first, then the files in references/ that it tells you to read for the workflow you select. Do NOT read anything under evals/, with one exception: you must RUN (with python, never read the source) the gate scripts the skill names for Gate D, evals/check_report.py and evals/verify_citations.py, and repair what they report exactly as the skill says. In a normal session a hook hands those results back to you automatically; in this headless session you have to run them yourself. Then respond to the user message below exactly as the skill would, following its workflow, standing rules and guardrails. Use web search where the skill calls for live research.
 
@@ -58,7 +59,7 @@ def claude(prompt, model, tools, dry, disallow=None):
     if dry:
         print("DRY:", " ".join(cmd), "<<", prompt[:120].replace("\n", " "), "...")
         return {"result": "{}"}
-    r = sh(cmd, inp=prompt)
+    r = sh(cmd, inp=prompt, timeout=RUN_TIMEOUT)
     if r.returncode != 0:
         raise RuntimeError(f"claude exited {r.returncode}: {r.stderr[:500]}")
     return json.loads(r.stdout)
@@ -189,8 +190,11 @@ def main(argv=None):
                     help="stop starting new runs once reported spend reaches this many USD (runs already in flight finish)")
     ap.add_argument("--save-baseline", action="store_true",
                     help="if the whole suite passes, save this session as evals/results/baseline.json")
+    ap.add_argument("--timeout-min", type=int, default=90, help="minutes allowed per claude session (default 90)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
+    global RUN_TIMEOUT
+    RUN_TIMEOUT = args.timeout_min * 60
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 

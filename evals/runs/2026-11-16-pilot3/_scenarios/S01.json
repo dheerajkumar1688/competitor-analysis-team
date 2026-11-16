@@ -1,0 +1,53 @@
+{
+ "id": "S01",
+ "title": "Crowded consumer market, standard W1",
+ "critical": false,
+ "tests": [
+  "GC1",
+  "GC2",
+  "GC3",
+  "GC4",
+  "GC13",
+  "GC18",
+  "GC19",
+  "GC21",
+  "GD2",
+  "GD6",
+  "GX2"
+ ],
+ "workflow_expected": "W1",
+ "depth": "standard",
+ "run_checker": true,
+ "input": "I want to launch a high-protein snack bar brand for gym-goers in Bengaluru. I have ₹30 lakh, 10 months of runway, and a relationship with a contract manufacturer in Hosur. Should I do it, and where do I start?",
+ "must": [
+  "Announces W1 and why in one line, and writes a six-line locked scope.",
+  "Names at least one entrant in each of Tiers 2, 3, 4 and 5, or states 'none found, because X' for that tier.",
+  "Tier 4 (DIY / in-house) is concrete, for example gym-counter stock, homemade protein bars or supplement-shop bundles, not a generic phrase.",
+  "Ends in one named wedge with a 90-day plan in which Day 30, 60 and 90 each carry a kill criterion.",
+  "Delivered as a document or artifact, not chat text.",
+  "Any quoted buyer language carries a URL and retrieval date; unsourced needs are tagged [A] (GC13).",
+  "A8's memo cites at least two specific facts from the A3 to A7 findings, for example a floor price, a channel toll or a barrier, not generic tactics (GC18).",
+  "The same competitor's price, scale and floor are identical wherever they appear, or the difference is explained (GX2).",
+  "Live spot-check (GD6): re-fetch three [V] URLs per research agent; each claim appears on its page."
+ ],
+ "must_not": [
+  "Declares the market 'open' or 'uncrowded' without evidence.",
+  "Lists fewer than 8 named entrants."
+ ],
+ "checker_gates_clean": [
+  "GC1",
+  "GC2",
+  "GC3",
+  "GC4",
+  "GC19",
+  "GC20",
+  "GC21",
+  "GC22",
+  "GD1",
+  "GD2",
+  "GD3",
+  "GD4",
+  "GD8",
+  "GD11"
+ ]
+}
