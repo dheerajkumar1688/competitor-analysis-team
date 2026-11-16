@@ -129,6 +129,16 @@ def main():
     expect("thousands separators are ignored", vc.has_figure("price Rs. 1,469 only", "1469"), True)
     expect("a longer number does not match a shorter one", vc.has_figure("order 14690 units", "469"), False)
 
+    # attribution: a row citing several sources holds each URL only to its own cell and clause
+    row = ("| Channel | 80-85% via own D2C website [V] https://a.example/x (2026-11-16); 2,500+ outlets, same source | "
+           "Omnichannel retail [V] https://b.example/y (2026-11-16) | Listing fee plus 25-35% margin [E] | "
+           "2,500+ outlets [V] https://a.example/x (2026-11-16); ITC backing, Rs 200 crore [V] https://b.example/y (2026-11-16) |")
+    a, b = vc.claims(vc.claim_text(row, "https://a.example/x")), vc.claims(vc.claim_text(row, "https://b.example/y"))
+    expect("multi-URL row: URL a is held to its own clause only (range '80-85%' yields 85)", sorted(a[1]), ["85"])
+    expect("multi-URL row: URL b is not held to a's figures or to the [E] one", sorted(b[1]), ["200"])
+    single = "| Gold | ₹469 | per litre | Margin 25-35% [E] | [V] https://a.example/x 2026-10-12 |"
+    expect("single-URL line: [E] figures are skipped, the [V] figure is kept", vc.claims(vc.claim_text(single, "https://a.example/x"))[1], ["469"])
+
     # selection: per-section cap, and the URL the wedge section leans on goes first
     rows = [(f"C{i}", 469, f"/ok?n={i}") for i in range(5)] + [("Lean", 469, "/pdf")]
     with tempfile.TemporaryDirectory() as d:

@@ -7,7 +7,8 @@ This script closes that gap: it fetches the raw page itself and looks for the li
 
     python evals/verify_citations.py REPORT.md [--per-section 3] [--all] [--json] [--strict]
 
-What counts as a claim on a [V] line (the as-of date, URL and tag text are removed first):
+What counts as a claim on a [V] line (the as-of date, URL and tag text are removed first). Text tagged
+[E] or [A] is skipped, and when a row cites several URLs each URL is held to its own cell and clause only:
   - every quoted phrase of 12+ characters
   - every currency amount, percentage and "N crore / lakh / million / units" figure (digits only are
     searched, so "₹469" is found on a page that says "Rs. 469.00"; the unit is not compared)
@@ -162,6 +163,51 @@ def judge(line: str, page: str) -> Tuple[str, str]:
     return "SUPPORTED", "every quote and figure on the line is on the page"
 
 
+# --------------------------------------------------------------------------- attribution
+
+TAG_SPLIT = re.compile(r"(\[(?:V|E|A)\])")
+
+
+def _drop_estimated(text: str) -> str:
+    """Remove the stretches of text that end in an [E] or [A] tag: those are estimates and assumptions,
+    not claims the cited page is supposed to make. Text ending in [V], or with no tag after it, stays."""
+    parts = TAG_SPLIT.split(text)
+    kept = []
+    for i in range(0, len(parts), 2):
+        tag = parts[i + 1] if i + 1 < len(parts) else None
+        if tag in ("[E]", "[A]"):
+            continue
+        kept.append(parts[i] + (tag or ""))
+    return "".join(kept)
+
+
+def claim_text(line: str, url: str) -> str:
+    """The part of a [V] line that this particular URL is meant to support.
+
+    One distinct URL on the line: the whole line, minus anything tagged [E] or [A].
+    Several URLs (a table row citing different sources in different cells): only the cell the URL
+    sits in, narrowed to its own ';'-separated clause. A figure in another cell or clause belongs to
+    another source and must not be held against this page. This can leave a citation with no
+    checkable claim (reported UNVERIFIABLE), never a false MISS."""
+    occ = [(m.start(), m.end(), cr._url(m.group())) for m in cr.URL_FIND.finditer(line)]
+    if len({u for _, _, u in occ}) <= 1:
+        # Judge each table cell separately: a figure cell ("₹469") stays even if another cell is an [E] estimate.
+        return "|".join(_drop_estimated(c) for c in line.split("|"))
+    target = cr._url(url)
+    chunks = []
+    for s, e, u in occ:
+        if u != target:
+            continue
+        cs = line.rfind("|", 0, s) + 1
+        ce = line.find("|", e)
+        ce = len(line) if ce < 0 else ce
+        ss = max(cs, line.rfind(";", cs, s) + 1)
+        se = line.find(";", e, ce)
+        se = ce if se < 0 else se
+        chunks.append(line[ss:se])
+    return _drop_estimated(" ".join(chunks))
+
+
 # --------------------------------------------------------------------------- selection
 
 def collect(rep: cr.Report) -> Dict[str, List[dict]]:
@@ -188,7 +234,7 @@ def collect(rep: cr.Report) -> Dict[str, List[dict]]:
                     continue
                 seen.add(nu)
                 rows.append({"section": key, "agent": AGENT[key], "line": ln, "url": u.rstrip(".,;"),
-                             "text": t, "lean": nu in lean_urls, "cited": cite_count.get(nu, 1)})
+                             "text": claim_text(t, u), "lean": nu in lean_urls, "cited": cite_count.get(nu, 1)})
         rows.sort(key=lambda r: (not r["lean"], -r["cited"], r["line"]))
         out[key] = rows
     return out

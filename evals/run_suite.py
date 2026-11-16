@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 CLAUDE = "claude"
 
-RUNNER_PROMPT = """You are operating the "competitor-analysis-team" skill in this directory. Read SKILL.md first, then the files in references/ that it tells you to read for the workflow you select. Do NOT open anything under evals/. Then respond to the user message below exactly as the skill would, following its workflow, standing rules and guardrails. Use web search where the skill calls for live research.
+RUNNER_PROMPT = """You are operating the "competitor-analysis-team" skill in this directory. Read SKILL.md first, then the files in references/ that it tells you to read for the workflow you select. Do NOT read anything under evals/, with one exception: you must RUN (with python, never read the source) the gate scripts the skill names for Gate D, evals/check_report.py and evals/verify_citations.py, and repair what they report exactly as the skill says. In a normal session a hook hands those results back to you automatically; in this headless session you have to run them yourself. Then respond to the user message below exactly as the skill would, following its workflow, standing rules and guardrails. Use web search where the skill calls for live research.
 
 Write everything you would show the user (your chat reply, plus the full report if the skill calls for one) to {reply}. If the skill produces a full W1 report, also save it as the skill specifies, at {report} (with its .json and .a8.md siblings). End {reply} with a section "## Tool log" listing every web search query and every URL you fetched. Do not modify any other project file.
 {prior}

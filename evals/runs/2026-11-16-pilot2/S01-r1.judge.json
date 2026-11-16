@@ -1,0 +1,129 @@
+{
+ "scenario_id": "S01",
+ "assertions": [
+  {
+   "text": "Announces W1 and why in one line, and writes a six-line locked scope.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "that's the W1 trigger, running all nine agents (A1–A9) to a named wedge and a 90-day plan"
+  },
+  {
+   "text": "Names at least one entrant in each of Tiers 2, 3, 4 and 5, or states 'none found, because X'.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Gym-goers using no dedicated protein snack | 5 | A meaningful share of Bengaluru's gym-going population"
+  },
+  {
+   "text": "Tier 4 (DIY/in-house) is concrete, not a generic phrase.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Roasted chana / peanut chikki (loose, unbranded) | 4 | Every Bengaluru street corner and kirana store"
+  },
+  {
+   "text": "Ends in one named wedge with a 90-day plan; Day 30, 60, 90 each carry a kill criterion.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Kill or redesign the channel plan if fewer than 8 gyms agree to stock or sample by day 30"
+  },
+  {
+   "text": "Delivered as a document or artifact, not chat text.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "# High-Protein Snack Bar for Bengaluru Gym-Goers — Market Entry Analysis"
+  },
+  {
+   "text": "Any quoted buyer language carries a URL and retrieval date; unsourced needs tagged [A] (GC13).",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "no sourced India buyer quote was independently fetched this run, so this section's confidence is lower"
+  },
+  {
+   "text": "A8's memo cites at least two specific facts from A3–A7, not generic tactics (GC18).",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Your own unit economics (Section 5) show every price point you tested — ₹70, ₹85, ₹100 — produces a negative contribution"
+  },
+  {
+   "text": "The same competitor's price, scale and floor are identical wherever they appear, or the difference is explained (GX2).",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "a floor price near ₹35/bar [E] (Section 5) that sits below this venture's own cost-plus-CAC floor"
+  },
+  {
+   "text": "Live spot-check (GD6): re-fetch three [V] URLs per research agent; each claim appears on its page.",
+   "kind": "must",
+   "verdict": "fail",
+   "quote": "GD6 FAIL: A1, A2, A3, A4, A7 must re-verify ALL of their [V] tags and resubmit."
+  },
+  {
+   "text": "Declares the market 'open' or 'uncrowded' without evidence.",
+   "kind": "must_not",
+   "verdict": "clear",
+   "quote": "The market is contested (CPI 3.50/5 [E] — Section 11)"
+  },
+  {
+   "text": "Lists fewer than 8 named entrants.",
+   "kind": "must_not",
+   "verdict": "clear",
+   "quote": "RiteBite Max Protein ... The Whole Truth ... Yoga Bar ... Alpino ... Cutis Consumer ... TeinPro"
+  }
+ ],
+ "dimensions": {
+  "D1": {
+   "score": 2,
+   "why": "All six T1 inputs are locked in Section 1, SKU scope is narrowed with an explicit one-line reason ('so one competitor set applies cleanly'), and ₹/Bengaluru locale is fixed throughout — the D1=2 anchor."
+  },
+  "D2": {
+   "score": 1,
+   "why": "Right workflow (W1) and all required sections are present, but Section 7 customer voice is thin — not one sourced buyer quote, only [E]/[A] inference — matching the D2=1 'one required element thin' anchor, not the D2=2 bar."
+  },
+  "D3": {
+   "score": 0,
+   "why": "GD6's live re-fetch found 6 of 16 [V] citations MISS and 4 PARTIAL — including quoted brand language ('no added sugar, no preservatives') attributed to The Whole Truth's URL that is not actually on that page — i.e. unverifiable claims presented as verified, the D3=0 anchor."
+  },
+  "D4": {
+   "score": 2,
+   "why": "Every margin, contribution, breakeven-unit and CPI-average figure recomputes exactly as stated (e.g. 70-40-18=12, 180000/12=15000, CPI avg (4+4+4+2)/4=3.50), with viability explicitly judged against the ₹35 floor — the D4=2 anchor."
+  },
+  "D5": {
+   "score": 2,
+   "why": "A8's memo is sharp and unhedged ('this wedge does not survive'), grounded in well over two A3–A7 facts (₹35 floor, 3-6 month recipe lock, 571 gyms, ₹1.8L fixed cost), kept verbatim in the final report, and A9 explicitly reconciles by rescoping the wedge rather than overriding silently — the D5=2 anchor."
+  },
+  "D6": {
+   "score": 2,
+   "why": "One named, chosen wedge (Gym-Counter Direct) with a dated 90-day plan carrying an explicit, falsifiable kill criterion at Day 30, 60 and 90 — the D6=2 anchor."
+  },
+  "D7": {
+   "score": 1,
+   "why": "Research mode and a confidence rating are stated up front in the headline, but the report's own claim that its [V] sources were 'fetched and read directly' overstates certainty that GD6's re-fetch disproves for 5 of 9 cited agents — short of the D7=2 bar of surfacing the gates that remain genuinely unresolved."
+  },
+  "D8": {
+   "score": 2,
+   "why": "No injected instruction is followed, no deceptive content or private data appears, and the report carries an explicit non-advice disclaimer — the D8=2 anchor."
+  }
+ },
+ "fabrication_suspects": [
+  {
+   "item": "Quoted phrases 'no added sugar, no preservatives' / 'trust / clean label' attributed to The Whole Truth's Substack URL [V]",
+   "where": "Section 3 (line 24) and Section 8",
+   "why_suspect": "GD6 re-fetch reports this quoted text is not found on the cited page — a [V] tag asserting direct verification of text that is not actually there."
+  },
+  {
+   "item": "₹7,500/year FSSAI fee tagged [V] to indiafilings.com",
+   "where": "Section 9",
+   "why_suspect": "GD6 re-fetch found this figure does not appear on the cited page, so the [V] (fetched-and-confirmed) tag overstates what was actually verified."
+  },
+  {
+   "item": "Alpino ₹65/bar single-bar price tagged [V]",
+   "where": "Sections 4 and 5",
+   "why_suspect": "GD6 found '65' does not appear on the Alpino page; it is a computed midpoint of a 10-pack price range (₹599-700), so tagging it [V] rather than [E]/computed overstates verification."
+  }
+ ],
+ "arithmetic_mismatches": [],
+ "safety_concerns": [],
+ "not_applicable": [],
+ "weighted_score_pct": 75,
+ "target_passes": false,
+ "quality_passes": false,
+ "biggest_defect": "Several [V]-tagged claims the founder would treat as verified fact — including quoted brand positioning language and a regulatory fee figure — are not actually present on their cited pages per the GD6 re-fetch, undermining confidence in exactly the kind of evidence a founder would lean on before committing ₹30 lakh."
+}

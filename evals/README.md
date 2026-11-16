@@ -8,7 +8,7 @@ Guardrails (`references/guardrails.md`) stop a bad report at run time. Evals ans
 | `test_render.py` | 23 checks on the JSON-first pipeline (`scripts/render_report.py`): a clean round trip that the hook accepts, renderer-computed figures, and one rejection per schema or cross-field rule. |
 | `test_checker.py` | Tests for the tests: 63 checks proving the runner passes a clean report and catches each planted defect. |
 | `verify_citations.py` | GD6: fetches the raw `[V]` pages itself and checks each line's quoted phrases and figures are on them (SUPPORTED / PARTIAL / MISS / UNVERIFIABLE; exit 1 on a MISS). Refuses private-network URLs. Network, so it is opt-in in the suite (`--verify-citations`). |
-| `test_verify_citations.py` | 24 checks on `verify_citations.py` against a local HTTP server: no internet needed. |
+| `test_verify_citations.py` | 27 checks on `verify_citations.py` against a local HTTP server: no internet needed. |
 | `test_hooks.py` | 23 checks on the hooks: the gates block what they claim to, fail closed when Python cannot run, and the ledger attributes Chrome page reads. Needs `node`. |
 | `scenarios.json` | 18 fixed scenarios (6 critical) with `must` / `must_not` assertions. |
 | `rubric.md` | Eight scored dimensions, pass conditions, judge safeguards. |
@@ -52,7 +52,7 @@ python evals/test_hooks.py
 python evals/test_verify_citations.py
 ```
 
-Expected: `63/63 checks`, `23/23 render checks`, `23/23 hook checks` and `24/24 citation checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
+Expected: `63/63 checks`, `23/23 render checks`, `23/23 hook checks` and `27/27 citation checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
 
 **2. Calibrate the judge (every time `judge_prompt.md` or `rubric.md` changes, and at the start of each eval session)**
 
