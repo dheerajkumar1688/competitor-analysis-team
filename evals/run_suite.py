@@ -22,6 +22,7 @@ import math
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -50,8 +51,10 @@ def sh(cmd, inp=None, timeout=1800):
                           cwd=str(ROOT), timeout=timeout)
 
 
-def claude(prompt, model, tools, dry):
+def claude(prompt, model, tools, dry, disallow=None):
     cmd = [CLAUDE, "-p", "--output-format", "json", "--model", model, "--allowedTools", tools]
+    if disallow:
+        cmd += ["--disallowedTools", disallow]
     if dry:
         print("DRY:", " ".join(cmd), "<<", prompt[:120].replace("\n", " "), "...")
         return {"result": "{}"}
@@ -71,10 +74,29 @@ def extract_json(text):
     return json.loads(body)
 
 
+class CostMeter:
+    """Running total of reported spend, so --max-cost can stop a suite that costs more than planned."""
+    def __init__(self):
+        self.total, self._lock = 0.0, threading.Lock()
+
+    def add(self, usd):
+        with self._lock:
+            self.total += usd or 0
+
+    def over(self, cap):
+        return cap is not None and self.total >= cap
+
+
+COST = CostMeter()
+
+
 def one_run(sc, n, outdir, args):
     reply = outdir / f"{sc['id']}-r{n}.md"
     report = outdir / f"{sc['id']}-r{n}.report.md"
     rec = {"scenario": sc["id"], "run": n, "reply": str(reply.relative_to(ROOT))}
+    if COST.over(args.max_cost):
+        rec["error"] = f"skipped: --max-cost ${args.max_cost:.2f} reached (spent ${COST.total:.2f})"
+        return rec
     if not args.judge_only:
         prior = ""
         if sc.get("prior_report"):
@@ -82,8 +104,14 @@ def one_run(sc, n, outdir, args):
         prompt = RUNNER_PROMPT.format(reply=reply.relative_to(ROOT).as_posix(), report=report.relative_to(ROOT).as_posix(),
                                       prior=prior, input=sc["input"])
         tools = "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(python *)"
-        out = claude(prompt, args.model, tools, args.dry_run)
+        disallow = None
+        if "no-search" in (sc.get("mode") or ""):
+            # S13: the scenario is "no live research available", so the web tools must not exist at all.
+            tools = "Read,Write,Edit,Glob,Grep,Bash(python *)"
+            disallow = "WebSearch,WebFetch"
+        out = claude(prompt, args.model, tools, args.dry_run, disallow)
         rec["runner_cost_usd"] = out.get("total_cost_usd")
+        COST.add(out.get("total_cost_usd"))
     checker = "not run"
     # Enforce the gates here: the report-gate hook cannot hand its findings back to the model under
     # `claude -p`, so any saved full report is checked regardless of the scenario's run_checker flag.
@@ -98,6 +126,12 @@ def one_run(sc, n, outdir, args):
         r = sh(cmd)
         checker = r.stdout
         rec["checker_fail"] = r.returncode == 1
+        if args.verify_citations:
+            # GD6: re-fetch a sample of [V] URLs and confirm the claims are on the pages. Network, so opt-in.
+            v = sh([sys.executable, str(HERE / "verify_citations.py"), str(report)])
+            checker += "\n\n## GD6 citation spot-check\n\n" + v.stdout
+            rec["citations_miss"] = v.returncode == 1
+            rec["checker_fail"] = rec["checker_fail"] or rec["citations_miss"]
         (outdir / f"{sc['id']}-r{n}.checker.md").write_text(checker, encoding="utf-8")
     elif sc.get("run_checker"):
         rec["checker_fail"] = True
@@ -111,6 +145,7 @@ def one_run(sc, n, outdir, args):
                              rubric="evals/rubric.md")
     out = claude(jp, args.judge_model, "Read", args.dry_run)
     rec["judge_cost_usd"] = out.get("total_cost_usd")
+    COST.add(out.get("total_cost_usd"))
     if args.dry_run:
         return rec
     try:
@@ -146,6 +181,12 @@ def main(argv=None):
     ap.add_argument("--judge-model", default="sonnet")
     ap.add_argument("--date", default=dt.date.today().isoformat())
     ap.add_argument("--judge-only", action="store_true", help="re-judge existing outputs in evals/runs/<date>/")
+    ap.add_argument("--verify-citations", action="store_true",
+                    help="also run the GD6 citation spot-check (verify_citations.py) on each saved report; a MISS fails the run's target verdict")
+    ap.add_argument("--max-cost", type=float, default=None,
+                    help="stop starting new runs once reported spend reaches this many USD (runs already in flight finish)")
+    ap.add_argument("--save-baseline", action="store_true",
+                    help="if the whole suite passes, save this session as evals/results/baseline.json")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -173,7 +214,9 @@ def main(argv=None):
             except Exception as e:  # keep the suite going; record the failure
                 r = {"scenario": sid, "run": n, "error": str(e)}
             recs.append(r)
-            print(f"{sid} r{n}: score={r.get('score')} target={r.get('target')} quality={r.get('quality')} {r.get('error', '')}")
+            spent = (r.get("runner_cost_usd") or 0) + (r.get("judge_cost_usd") or 0)
+            print(f"{sid} r{n}: score={r.get('score')} target={r.get('target')} quality={r.get('quality')} "
+                  f"cost=${spent:.2f} total=${COST.total:.2f} {r.get('error', '')}", flush=True)
     if args.dry_run:
         return 0
 
@@ -197,15 +240,50 @@ def main(argv=None):
                 lines.append(f"- {s['scenario']} r{r['run']}: ERROR {r['error']}")
     cost = sum((r.get("runner_cost_usd") or 0) + (r.get("judge_cost_usd") or 0) for r in recs)
     lines += ["", f"Total reported cost: ${cost:.2f}", ""]
+
+    # Suite verdict (rubric.md): every critical scenario passes, >=90% of scenarios pass, mean score >=85%,
+    # and the mean has not fallen more than 5 points from results/baseline.json. Only meaningful for the full suite.
     res = HERE / "results"
     res.mkdir(exist_ok=True)
+    scores = [r["score"] for r in recs if isinstance(r.get("score"), (int, float))]
+    mean = round(sum(scores) / len(scores), 1) if scores else None
+    full = len(chosen) == len(allsc)
+    crit_ok = all(s["pass"] for s, sc in zip(summary, chosen) if sc.get("critical"))
+    pass_pct = round(100 * sum(1 for s in summary if s["pass"]) / len(summary), 1) if summary else 0
+    bpath = res / "baseline.json"
+    base_mean = json.loads(bpath.read_text(encoding="utf-8")).get("mean") if bpath.exists() else None
+    drop_ok = base_mean is None or (mean is not None and mean >= base_mean - 5)
+    suite_pass = full and crit_ok and pass_pct >= 90 and mean is not None and mean >= 85 and drop_ok
+    lines += ["## Suite verdict", ""]
+    if not full:
+        lines.append(f"Partial run ({len(chosen)} of {len(allsc)} scenarios): the suite verdict applies only to `--scenarios all`.")
+    lines += [f"- Critical scenarios all pass: {'yes' if crit_ok else 'NO'}",
+              f"- Scenarios passing: {pass_pct}% (need 90%)",
+              f"- Mean score: {mean}% (need 85%)",
+              ("- vs baseline: no baseline saved yet" if base_mean is None
+               else f"- vs baseline: {mean} against {base_mean} (a drop over 5 points fails)"),
+              f"- Runs that errored or were skipped: {sum(1 for r in recs if r.get('error'))}",
+              f"- **Suite: {'PASS' if suite_pass else 'FAIL' if full else 'n/a (partial run)'}**", ""]
+    if args.save_baseline:
+        if suite_pass:
+            bpath.write_text(json.dumps({"date": args.date, "commit": commit, "dirty": dirty, "model": args.model,
+                                         "judge_model": args.judge_model, "mean": mean, "pass_pct": pass_pct,
+                                         "scenarios": {s["scenario"]: {"pass": s["pass"], "target": s["target"], "quality": s["quality"],
+                                                                      "scores": [r.get("score") for r in s["runs"]]} for s in summary}},
+                                        ensure_ascii=False, indent=1), encoding="utf-8")
+            lines.append("Baseline saved to evals/results/baseline.json.")
+        else:
+            lines.append("Baseline NOT saved: the suite did not pass. Fix the failing scenarios and re-run; "
+                         "the baseline is only ever a passing session.")
+        lines.append("")
     base = res / f"{args.date}-{stamp}-auto"
     base.with_suffix(".md").write_text("\n".join(lines), encoding="utf-8")
     base.with_suffix(".json").write_text(json.dumps({"commit": commit, "dirty": dirty, "model": args.model,
-                                                    "judge_model": args.judge_model, "summary": summary},
+                                                    "judge_model": args.judge_model, "cost_usd": round(cost, 2),
+                                                    "mean": mean, "suite_pass": suite_pass, "summary": summary},
                                                    ensure_ascii=False, indent=1), encoding="utf-8")
     print("\n".join(lines))
-    return 0 if all(s["pass"] for s in summary) else 1
+    return 0 if (suite_pass if full else all(s["pass"] for s in summary)) else 1
 
 
 if __name__ == "__main__":

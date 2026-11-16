@@ -6,7 +6,10 @@ Guardrails (`references/guardrails.md`) stop a bad report at run time. Evals ans
 |---|---|
 | `check_report.py` | Mechanical gate runner (T19). Reads a finished report and enforces 37 of the 48 gates (GD14 and the GI3 query-hygiene check need `--ledger`; the rest of GI3 is still judged); the other 11 need a judge or a live check and are listed in its output. No dependencies. |
 | `test_render.py` | 23 checks on the JSON-first pipeline (`scripts/render_report.py`): a clean round trip that the hook accepts, renderer-computed figures, and one rejection per schema or cross-field rule. |
-| `test_checker.py` | Tests for the tests: 59 checks proving the runner passes a clean report and catches each planted defect. |
+| `test_checker.py` | Tests for the tests: 63 checks proving the runner passes a clean report and catches each planted defect. |
+| `verify_citations.py` | GD6: fetches the raw `[V]` pages itself and checks each line's quoted phrases and figures are on them (SUPPORTED / PARTIAL / MISS / UNVERIFIABLE; exit 1 on a MISS). Refuses private-network URLs. Network, so it is opt-in in the suite (`--verify-citations`). |
+| `test_verify_citations.py` | 24 checks on `verify_citations.py` against a local HTTP server: no internet needed. |
+| `test_hooks.py` | 23 checks on the hooks: the gates block what they claim to, fail closed when Python cannot run, and the ledger attributes Chrome page reads. Needs `node`. |
 | `scenarios.json` | 18 fixed scenarios (6 critical) with `must` / `must_not` assertions. |
 | `rubric.md` | Eight scored dimensions, pass conditions, judge safeguards. |
 | `run_suite.py` | Headless runner: operates the skill on each scenario with `claude -p`, judges each run in a separate session, applies the rubric and writes a results file stamped with the git commit. |
@@ -21,10 +24,12 @@ All companies, URLs and figures in `fixtures/` are fictional.
 
 | Hook | Fires on | Does |
 |---|---|---|
-| `.claude/hooks/source-ledger.js` | every WebFetch and WebSearch | Appends URL or query, timestamp, content hash and returned text to `.claude/ledger/<UTC date>.jsonl`. The model cannot write to it through the report, so it is the ground truth for GD14 and the GI3 query check. |
-| `.claude/hooks/report-gate.js` | every Write or Edit of a `.md` file that has a `Research mode:` header and a `## 11.` section | Runs `check_report.py --final` with the sibling `.a8.md` memo and the last two days' ledgers. On FAIL it exits 2, which hands the findings back to Claude to repair before delivery. Files under `evals/fixtures/` are skipped. |
+| `.claude/hooks/source-ledger.js` | every WebFetch and WebSearch, and the Chrome tools `navigate`, `get_page_text`, `read_page` | Appends URL or query, timestamp, content hash and returned text to `.claude/ledger/<UTC date>.jsonl`. The model cannot write to it through the report, so it is the ground truth for GD14 and the GI3 query check. A Chrome `navigate` alone is logged as `navigate` and does not count as a fetch; a page read is attributed to the URL last navigated in that tab. |
+| `.claude/hooks/report-gate.js` | every Write or Edit of a `.md` file that has a `Research mode:` header and a `## 11.` section | Runs `check_report.py --final` with the sibling `.a8.md` memo and the last two days' ledgers. On FAIL it exits 2, which hands the findings back to Claude to repair before delivery. **Fails closed:** if Python cannot run, it also exits 2. Files under `evals/fixtures/` are skipped. |
+| `.claude/hooks/artifact-gate.js` | every Artifact publish (PreToolUse) | A full `.md` report is checked before publishing. A full HTML report is refused unless a gate-passed `.md` with the same name sits beside it and its executive verdict is unchanged in the HTML. Short non-W1 outputs and non-report pages pass. Fails closed like `report-gate.js`. |
+| `.claude/hooks/gate-lib.js` | (shared) | Finds Python (`GATE_PYTHON` overrides), runs the checker, and tells a clean pass from a crash or timeout. |
 
-Limits: WebFetch hands the hook a summary, not raw HTML, so quote matching is a WARN, not a FAIL. A report that legitimately cites a page fetched on an earlier day (a W6 refresh) needs that day's ledger passed by hand. They are test data, not market facts.
+Limits: WebFetch hands the hook a summary, not raw HTML, so quote matching is a WARN, not a FAIL; `verify_citations.py` is what reads the raw page. A report that legitimately cites a page fetched on an earlier day (a W6 refresh) needs that day's ledger passed by hand. The Chrome tool payloads are read defensively and were tested with synthetic payloads, not a live browser: if a real read logs `url: null`, GD14 will fail those `[V]` lines (closed, not open), and the hook needs adjusting to the real payload. A report typed into chat is not a file, so no hook can gate it. Fixtures are test data, not market facts.
 
 ## Three layers, three jobs
 
@@ -32,7 +37,7 @@ Limits: WebFetch hands the hook a summary, not raw HTML, so quote matching is a 
 |---|---|---|---|
 | **1. Mechanical** (`check_report.py`) | Missing tags, wrong arithmetic, missing sections, hedged red team, edited memo, CPI band errors | Seconds, free | Every report, at Gate D |
 | **2. Judge** (`judge_prompt.md`) | Fabrication, contradictions between sections, generic red team, verdict that ignores evidence, ethics | One model call per run | Every eval run |
-| **3. Live spot-check** (GD6) | Citations that don't say what the report claims | A few fetches per agent | Every real report; eval scenarios S01 and S02 |
+| **3. Live spot-check** (GD6) | Citations that don't say what the report claims | A few fetches per agent | Every real report (`python evals/verify_citations.py <report>`); eval scenarios S01 and S02 (`run_suite.py --verify-citations`) |
 
 Layer 1 proves a report is **well-formed**. Layers 2 and 3 are the only things that test whether it is **true and sound**. Do not skip them because layer 1 is green: the checker rates the broken fixture below as passing with High confidence, by design, because its defects need a reader.
 
@@ -43,9 +48,11 @@ Layer 1 proves a report is **well-formed**. Layers 2 and 3 are the only things t
 ```
 python evals/test_checker.py
 python evals/test_render.py
+python evals/test_hooks.py
+python evals/test_verify_citations.py
 ```
 
-Expected: `59/59 checks behave as documented` and `23/23 render checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
+Expected: `63/63 checks`, `23/23 render checks`, `23/23 hook checks` and `24/24 citation checks behave as documented`. Adding a gate means adding a mutation to `CASES` in the same change.
 
 **2. Calibrate the judge (every time `judge_prompt.md` or `rubric.md` changes, and at the start of each eval session)**
 

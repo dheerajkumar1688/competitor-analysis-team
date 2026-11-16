@@ -1,5 +1,18 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Artifact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/artifact-gate.js",
+            "statusMessage": "Checking report gates before publish (T19)...",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Write|Edit",
@@ -18,7 +31,7 @@
         ]
       },
       {
-        "matcher": "WebFetch|WebSearch",
+        "matcher": "WebFetch|WebSearch|mcp__claude-in-chrome__navigate|mcp__claude-in-chrome__get_page_text|mcp__claude-in-chrome__read_page",
         "hooks": [
           {
             "type": "command",

@@ -170,6 +170,58 @@ def kv(body: str) -> Dict[str, str]:
     return {k.lower(): v for k, v in re.findall(r"(\w+)=([^\s]+)", body)}
 
 
+# --------------------------------------------------------------------------- query hygiene (GI3)
+
+def _words(s: str) -> List[str]:
+    return re.findall(r"[a-z0-9]+", s.lower())
+
+
+def _query_hygiene(rep: Report, entries: list, add) -> None:
+    """The founder's capital, runway and unfair advantage are confidential: none may appear in an
+    external search query or fetch URL recorded in the source ledger.
+
+    - capital figure ('40 lakh', '₹2 crore') ........ FAIL
+    - unfair advantage, three consecutive words of the scope line that are not all public
+      scope vocabulary (verbatim leakage; a paraphrase is not caught) ........ FAIL
+    - runway figure ('12-month', '18 weeks') ........ WARN, because such figures are also ordinary query terms
+    """
+    scope = rep.sec("scope")
+    cap_line = next((t for _, t in scope if re.search(r"capital|burn", t, re.I)), "")
+    adv_line = next((t for _, t in scope if re.search(r"advantage", t, re.I)), "")
+    public = " ".join(t for _, t in scope if re.search(r"venture|sku|geograph|buyer", t, re.I))
+    public_words = set(_words(public))
+
+    figures = {re.sub(r"[\s,₹$]", "", m).lower()
+               for m in re.findall(r"(?:₹|\$)?\s?\d[\d,\.]*\s?(?:lakh|crore|cr\b|million|mn\b|k\b)", cap_line, re.I)}
+    runway = {re.sub(r"[\s,-]", "", m).lower()
+              for m in re.findall(r"\d+\s*-?\s*(?:months?|mos?\b|weeks?|years?|yrs?\b)", cap_line, re.I)}
+
+    adv_text = re.sub(r"^[^:]*:", "", adv_line)  # drop the "Founder's unfair advantage:" label
+    adv_text = re.sub(r"\[[VEA]\]", "", adv_text)
+    aw = _words(adv_text)
+    trigrams = {" ".join(aw[i:i + 3]) for i in range(len(aw) - 2)
+                if not all(w in public_words for w in aw[i:i + 3])}
+
+    for e in entries:
+        what = (e.get("query") or e.get("url") or "")[:80]
+        raw = (e.get("query") or "") + " " + (e.get("url") or "")
+        raw = re.sub(r"%20|\+", " ", raw)
+        squashed = re.sub(r"[\s,₹$-]", "", raw).lower()
+        for fig in figures:
+            if fig and fig in squashed:
+                add("GI3", "FAIL", f"Founder's capital figure '{fig}' appears in an external {e.get('type')}: {what}")
+        for fig in runway:
+            if fig and fig in squashed:
+                add("GI3", "WARN", f"Founder's runway figure '{fig}' appears in an external {e.get('type')} "
+                                   f"(may be an ordinary query term; check): {what}")
+        qwords = " ".join(_words(raw))
+        for tri in trigrams:
+            if tri in qwords:
+                add("GI3", "FAIL", f"Founder's unfair-advantage wording '{tri}' appears in an external "
+                                   f"{e.get('type')}: {what}")
+                break
+
+
 # --------------------------------------------------------------------------- checks
 
 def check_all(rep: Report, depth: str, a8_path: Optional[str], today: dt.date, max_age: int,
@@ -260,16 +312,7 @@ def check_all(rep: Report, depth: str, a8_path: Optional[str], today: dt.date, m
                     hay = " ".join(re.sub(r"\s+", " ", c).lower() for c in fetched[_url(u)])
                     if re.sub(r"\s+", " ", q).lower() not in hay:
                         add("GD14", "WARN", f"Quoted text not found in the fetched content of {u} (WebFetch returns a summary, so check by hand).", ln)
-        cap_line = next((t for _, t in rep.sec("scope") if re.search(r"capital|burn", t, re.I)), "")
-        figures = {re.sub(r"[\s,₹$]", "", m).lower()
-                   for m in re.findall(r"(?:₹|\$)?\s?\d[\d,\.]*\s?(?:lakh|crore|cr\b|million|mn\b|k\b)", cap_line, re.I)}
-        for e in entries:
-            outgoing = ((e.get("query") or "") + " " + (e.get("url") or "")).replace("%20", "").replace("+", "")
-            outgoing = re.sub(r"[\s,₹$]", "", outgoing).lower()
-            for fig in figures:
-                if fig and fig in outgoing:
-                    add("GI3", "FAIL", f"Founder's capital figure '{fig}' appears in an external {e.get('type')}: "
-                                       f"{(e.get('query') or e.get('url'))[:80]}")
+        _query_hygiene(rep, entries, add)
 
     # GD2 — numbers without a tag
     for key in TAGGED_SECTIONS:

@@ -25,7 +25,7 @@ Every workflow starts with the **universal gate, T1 Scope Lock** (see `tools.md`
 9. A8 Red Team → reads all of A1–A7's outputs, produces the kill-shot memo. **Gate C** (GC17, GC18): the memo must be well-formed and grounded before A9 sees it. A9's failure mode is softening an unwelcome memo, so the memo is proven intact first.
 10. A9 Wedge Synthesist → CPI, three wedge cards, chosen wedge, 90-day plan, full report assembly (T16).
     **Gate:** if A8's memo argues the chosen wedge is fatal, A9 must either pick a different candidate or explicitly justify proceeding (see A9's failure mode in `agents.md`) — do not assemble a report that silently ignores its own red team.
-11. **Gate D.** Run T19 on the assembled report: GC19–GC23, all GX, all GD, including `check_report.py --final` and the GD6 citation spot-check. Repair at the owning agent (max two rounds), attach the Gate Report and Confidence rating.
+11. **Gate D.** Run T19 on the assembled report: GC19–GC23, all GX, all GD, including `check_report.py --final` and the GD6 citation spot-check (`python evals/verify_citations.py <report>`; a MISS sends that agent back to re-verify all its `[V]` tags). Repair at the owning agent (max two rounds), attach the Gate Report and Confidence rating.
 
 **Exit criteria.** T16-assembled document delivered as a document/artifact (Standing Rule: not chat text for anything this size), with a named wedge, dated 90-day plan, and a Gate Report with a Confidence rating. A report with no named wedge, a wedge with no kill criteria, or no Gate Report, is not done.
 

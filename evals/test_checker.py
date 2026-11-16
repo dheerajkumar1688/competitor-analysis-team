@@ -142,7 +142,21 @@ CASES = [
      {"ledger": LEDGER + [fetch("https://example.com/log?budget=40%20lakh")]}),
     ("budget with digits 2 and 0", sub("Capital and burn tolerance: ₹40 lakh", "Capital and burn tolerance: ₹20 lakh"), "GI3", "FAIL",
      {"ledger": LEDGER + [search("oil startup with 20 lakh")]}),
+    ("runway in a search query", lambda t: t, "GI3", "WARN",
+     {"ledger": LEDGER + [search("cold pressed oil startup 12-month runway Pune")]}),
+    ("unfair advantage in a search query", lambda t: t, "GI3", "FAIL",
+     {"ledger": LEDGER + [search("groundnut oil standing supply relationship with a grower")]}),
+    ("unfair advantage in a fetch url", lambda t: t, "GI3", "FAIL",
+     {"ledger": LEDGER + [fetch("https://example.com/q?x=standing+supply+relationship")]}),
     ("no disclaimer", drop("Not legal, financial or investment advice"), "GD10", "WARN", {}),
+]
+
+# Ordinary category / geography / competitor queries must never trip the hygiene gate.
+CLEAN_QUERIES = [
+    "cold pressed groundnut oil price Pune 1 litre glass bottle",
+    "Gold Kernel Foods groundnut oil Pune quick commerce",
+    "groundnut oil supply chain Maharashtra wholesale",
+    "apartment society subscription grocery delivery Pune",
 ]
 
 
@@ -187,6 +201,14 @@ def main():
     else:
         print("ok    known-good fixture is clean with its source ledger (GD14, GI3)")
 
+    noisy = run(GOOD, ledger=LEDGER + [search(q) for q in CLEAN_QUERIES])
+    if noisy:
+        failures += 1
+        print("FAIL  ordinary queries should not trip query hygiene, got: "
+              + ", ".join(f"{f.gate}/{f.severity}: {f.message[:70]}" for f in noisy))
+    else:
+        print("ok    ordinary category / geography queries do not trip query hygiene")
+
     # CLI contract: exit code 0 on clean, 1 on FAIL.
     ok = subprocess.run([sys.executable, str(HERE / "check_report.py"), str(HERE / "fixtures" / "good_report.md"),
                          "--a8", str(HERE / "fixtures" / "good_a8_memo.md"), "--today", "2026-11-03"],
@@ -207,7 +229,7 @@ def main():
         else:
             print("ok    CLI exits 1 on failing report")
 
-    total = len(CASES) + 5
+    total = len(CASES) + 6
     print(f"\n{total - failures}/{total} checks behave as documented")
     return 1 if failures else 0
 

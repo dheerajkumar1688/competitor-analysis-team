@@ -139,4 +139,4 @@ Reach that specificity before dispatching A1.
 - `references/tools.md` — T1–T19 specifications and templates. Read on first tool call.
 - `references/guardrails.md` — the gate catalogue (GI, GC, GX, GD), checkpoints, repair loop, confidence rating. Read before the agent phase.
 - `schema/report.schema.json` and `scripts/render_report.py` — the JSON-first report pipeline (T16): agents supply inputs, the script validates them, computes every derived figure and renders the report.
-- `evals/README.md` — how to test the skill after any change: `check_report.py` (mechanical gates), `test_checker.py`, 18 scenarios, a rubric and a judge prompt. Not needed to run an analysis; needed before trusting an edit.
+- `evals/README.md` — how to test the skill after any change: `check_report.py` (mechanical gates), `verify_citations.py` (GD6 live citation check), `test_checker.py`, `test_hooks.py`, 18 scenarios, a rubric and a judge prompt. Not needed to run an analysis; needed before trusting an edit.
