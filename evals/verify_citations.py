@@ -42,6 +42,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -137,10 +138,18 @@ def claims(line: str) -> Tuple[List[str], List[str]]:
 
 
 def has_figure(text: str, fig: str) -> bool:
-    t = text.replace(",", "")
-    if "." in fig:
-        return re.search(rf"(?<![\d.]){re.escape(fig)}(?!\d)", t) is not None
-    return re.search(rf"(?<![\d.]){re.escape(fig)}(?:\.0+)?(?![\d])", t) is not None
+    """True if the page has a number equal to fig. Numeric, not textual: 59.90 matches "59.9", 100.00 matches "100"."""
+    try:
+        want = Decimal(fig)
+    except InvalidOperation:
+        return False
+    for tok in re.findall(r"(?<![\d.])\d[\d,]*(?:\.\d+)?", text):
+        try:
+            if Decimal(tok.replace(",", "")) == want:
+                return True
+        except InvalidOperation:
+            continue
+    return False
 
 
 def judge(line: str, page: str) -> Tuple[str, str]:

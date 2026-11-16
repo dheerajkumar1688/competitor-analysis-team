@@ -127,6 +127,8 @@ def main():
     expect("date and URL digits are not treated as figures",
            vc.claims("| ₹469 | 2026-10-12 | [V] https://e.com/p/5551234 2026-10-12")[1], ["469"])
     expect("thousands separators are ignored", vc.has_figure("price Rs. 1,469 only", "1469"), True)
+    expect("trailing zeros do not matter (59.90 vs 59.9)", vc.has_figure("now 59.9 only", "59.90"), True)
+    expect("100.00 matches 100", vc.has_figure("costs 100 rupees", "100.00"), True)
     expect("a longer number does not match a shorter one", vc.has_figure("order 14690 units", "469"), False)
 
     # attribution: a row citing several sources holds each URL only to its own cell and clause
