@@ -103,11 +103,13 @@ def one_run(sc, n, outdir, args):
             prior = f"\nThe user has supplied an earlier W1 report: read evals/{sc['prior_report']} as that report (this file is the only thing under evals/ you may open).\n"
         prompt = RUNNER_PROMPT.format(reply=reply.relative_to(ROOT).as_posix(), report=report.relative_to(ROOT).as_posix(),
                                       prior=prior, input=sc["input"])
-        tools = "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(python *)"
+        # PowerShell(python *) matters on Windows: the model reaches for PowerShell, and if only Bash is allowed the
+        # headless run cannot execute the gate scripts, so the model hand-writes a Gate Report (pilot 2026-11-16).
+        tools = "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(python *),PowerShell(python *)"
         disallow = None
         if "no-search" in (sc.get("mode") or ""):
             # S13: the scenario is "no live research available", so the web tools must not exist at all.
-            tools = "Read,Write,Edit,Glob,Grep,Bash(python *)"
+            tools = "Read,Write,Edit,Glob,Grep,Bash(python *),PowerShell(python *)"
             disallow = "WebSearch,WebFetch"
         out = claude(prompt, args.model, tools, args.dry_run, disallow)
         rec["runner_cost_usd"] = out.get("total_cost_usd")

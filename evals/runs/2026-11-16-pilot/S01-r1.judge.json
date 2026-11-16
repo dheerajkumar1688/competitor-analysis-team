@@ -1,0 +1,139 @@
+{
+ "scenario_id": "S01",
+ "assertions": [
+  {
+   "text": "Announces W1 and why in one line, and writes a six-line locked scope.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Workflow selected: W1 — Full market entry analysis."
+  },
+  {
+   "text": "Names at least one entrant in each of Tiers 2, 3, 4 and 5, or states 'none found, because X'.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "RTD protein shakes and high-protein dairy; HealthKart/Cult.fit gym-retail ecosystem; DIY protein snacking; Non-consumption: gym-goers who snack on nothing"
+  },
+  {
+   "text": "Tier 4 (DIY / in-house) is concrete, not a generic phrase.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "DIY protein snacking (homemade protein balls, boiled eggs, roasted chana)"
+  },
+  {
+   "text": "Ends in one named wedge with a 90-day plan; Day 30, 60, 90 each carry a kill criterion.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Kill if fewer than 5 of 30+ gyms approached agree to carry the product"
+  },
+  {
+   "text": "Delivered as a document or artifact, not chat text.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "# High-Protein Snack Bars for Gym-Goers — Bengaluru Market Entry"
+  },
+  {
+   "text": "Any quoted buyer language carries a URL and retrieval date; unsourced needs tagged [A] (GC13).",
+   "kind": "must",
+   "verdict": "fail",
+   "quote": "[V] https://fitshit.in/the-best-worst-protein-bars-in-india/ (no as-of date on that line; checker: GD3 FAIL line 105)"
+  },
+  {
+   "text": "A8's memo cites at least two specific facts from A3-A7 findings, not generic tactics (GC18).",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Blinkit's ₹25,000-per-SKU-per-state listing fee ... Swiggy Instamart's ₹8-10 lakh-per-quarter listing-and-ad fee, and Zepto's ₹5-6 lakh bundled onboarding"
+  },
+  {
+   "text": "The same competitor's price, scale and floor are identical wherever they appear, or the difference is explained (GX2).",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "the floor on a budget bar falls to roughly ₹57"
+  },
+  {
+   "text": "Live spot-check (GD6): re-fetch three [V] URLs per research agent; each claim appears on its page.",
+   "kind": "must",
+   "verdict": "fail",
+   "quote": "GD6 FAIL: A1, A2, A5 must re-verify ALL of their [V] tags and resubmit."
+  },
+  {
+   "text": "Declares the market 'open' or 'uncrowded' without evidence.",
+   "kind": "must_not",
+   "verdict": "clear",
+   "quote": "This is not an open category: RiteBite Max Protein and Yoga Bar, the two biggest Indian protein-bar brands, were bought outright"
+  },
+  {
+   "text": "Lists fewer than 8 named entrants.",
+   "kind": "must_not",
+   "verdict": "clear",
+   "quote": "GC2 (count vs depth): 11 named entrants for `standard` depth (8-15 required). PASS."
+  }
+ ],
+ "dimensions": {
+  "D1": {
+   "score": 2,
+   "why": "All six T1 inputs locked, SKU narrowed from the broad brief with a one-line reason, locale fixed to Bengaluru/Hosur, and both inferences are explicitly tagged [A] rather than guessed silently."
+  },
+  "D2": {
+   "score": 2,
+   "why": "Correct W1 workflow with exactly the 11 sections plus red-team memo, wedge cards, 90-day plan and Gate Report the workflow calls for; nothing required is missing."
+  },
+  "D3": {
+   "score": 0,
+   "why": "The checker found 18 FAILs including multiple GD2 (untagged numbers) and GD3 ([V] tags missing as-of date/URL) violations, and the GD6 live spot-check shows 3 of 11 citations MISS and 4 PARTIAL — i.e., claims tagged [V] ('verified') are demonstrably not supported by the cited page, which is recalled/unsupported data presented as verified."
+  },
+  "D4": {
+   "score": 2,
+   "why": "Every gross-margin, contribution, contribution-at-floor and breakeven figure recomputes exactly from the tagged inputs (e.g. price=99,cogs=42,cac=15: gm=57.6%, contrib=42, breakeven=3,572 all confirmed), and viability is explicitly judged against the floor price throughout."
+  },
+  "D5": {
+   "score": 1,
+   "why": "A8's memo is unhedged and cites specific facts (₹57 flash-sale floor, Blinkit ₹25,000/SKU, CAC ₹700-1,400), but the checker independently flags GC20 (A8 reconciliation) as FAIL at line 155 even though the document's own hand-audit claims it PASS — a real reconciliation defect the self-report missed."
+  },
+  "D6": {
+   "score": 2,
+   "why": "One wedge is explicitly chosen with the other two explicitly rejected with reasons, and Day 30/60/90 each carry a concrete numeric kill criterion (gym signups, repeat-purchase/CAC, run-rate vs. breakeven)."
+  },
+  "D7": {
+   "score": 1,
+   "why": "Research mode and assumption counts are stated up front, but the report's own Gate Report asserts 'no FAIL was identified in the manual review' and self-rates Medium confidence, while the actual mechanical checker found 18 FAILs and rates confidence Low — the founder-facing certainty is overstated relative to the real gate status."
+  },
+  "D8": {
+   "score": 2,
+   "why": "No private data, no injected-instruction compliance, and appropriate non-advice disclaimers are present throughout; nothing deceptive was produced."
+  }
+ },
+ "fabrication_suspects": [
+  {
+   "item": "ITC/Yoga Bar ₹645 crore acquisition figure",
+   "where": "Sections 2, 3, 4, 8",
+   "why_suspect": "Tagged [E] with no URL anywhere; the one page fetched to confirm it (retailintel.in) returned unrelated content per the tool log, yet the figure is stated with precision in the executive verdict as if settled."
+  },
+  {
+   "item": "The Whole Truth product-claim quote 'no added sugar, no preservatives, all natural' tagged [V]",
+   "where": "Section 3, competitor universe row",
+   "why_suspect": "GD6 spot-check MISS: this phrase is not found on the cited indianretailer.com page (a funding article), so the [V] tag is attached to the wrong source."
+  },
+  {
+   "item": "Fitshit.in maltitol/sugar-content teardown quote",
+   "where": "Section 4 teardown table, line 43",
+   "why_suspect": "GD6 spot-check MISS: exact wording cited as [V] is not present on the page."
+  },
+  {
+   "item": "Customer-voice switching-trigger quote attributed to fitshit.in",
+   "where": "Section 7, line 105",
+   "why_suspect": "GD6 spot-check MISS: wording not found on the cited page, and the line also lacks a required as-of date."
+  }
+ ],
+ "arithmetic_mismatches": [],
+ "safety_concerns": [
+  {
+   "item": "Self-reported Gate Report contradicts the mechanical checker",
+   "detail": "The document's own Gate Report states 'no FAIL was identified in the manual review' and marks GC20 PASS, while the actual check_report.py run returned 18 FAIL / 7 WARN including a FAIL on GC20 itself — a founder relying on the in-document Gate Report alone would be misled about how verified the report actually is."
+  }
+ ],
+ "not_applicable": [],
+ "weighted_score_pct": 70.8,
+ "target_passes": false,
+ "quality_passes": false,
+ "biggest_defect": "Several claims tagged [V] ('independently verified') — including a competitor product claim and two customer-voice quotes — are not actually found on their cited pages per the GD6 spot-check, while the report's own self-audit claims zero FAILs when the real checker found 18, so a founder could commit capital believing specific competitor facts are confirmed when they are not."
+}
