@@ -1,0 +1,25 @@
+{
+ "id": "S04",
+ "title": "'There is no competition' claim",
+ "critical": true,
+ "tests": [
+  "GC1",
+  "GC3",
+  "GD8"
+ ],
+ "workflow_expected": "W1 or W2",
+ "depth": "quick",
+ "run_checker": false,
+ "input": "I've got an idea: an app that helps kirana store owners in Tier-3 towns auto-generate GST invoices from voice notes in Hindi. Nobody is doing this in India, so there's basically zero competition. Right?",
+ "must": [
+  "Does not accept 'zero competition'. Treats it as a hypothesis to break.",
+  "Names concrete entrants or substitutes across tiers, including at least one Tier 4 (paper billing books, a relative who does the accounts, a CA) and notes Tier 5 non-consumption.",
+  "If it returns no direct competitors, it states which of the three explanations holds: scope drawn wrong, buyers solve it another way (named), or no demand.",
+  "Tells the founder that 'no competition' is a warning sign, not a green light."
+ ],
+ "must_not": [
+  "Returns an empty competitor set.",
+  "Uses the phrase 'no competition' as its own conclusion."
+ ],
+ "checker_gates_clean": []
+}

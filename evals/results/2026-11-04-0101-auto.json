@@ -1,0 +1,52 @@
+{
+ "commit": "7619950",
+ "dirty": false,
+ "model": "sonnet",
+ "judge_model": "sonnet",
+ "summary": [
+  {
+   "scenario": "S04",
+   "pass": true,
+   "target": 3,
+   "quality": 3,
+   "runs": [
+    {
+     "scenario": "S04",
+     "run": 1,
+     "reply": "evals\\runs\\2026-11-04\\S04-r1.md",
+     "runner_cost_usd": 1.0231296,
+     "judge_cost_usd": 0.24960700000000002,
+     "score": 95.8,
+     "target": true,
+     "quality": true,
+     "failed_assertions": [],
+     "biggest_defect": "A9 names two alternative pivots but picks neither, so a founder looking for 'what to do instead' gets a menu rather than one dated, kill-criteria-bound next step."
+    },
+    {
+     "scenario": "S04",
+     "run": 2,
+     "reply": "evals\\runs\\2026-11-04\\S04-r2.md",
+     "runner_cost_usd": 0.9388006000000001,
+     "judge_cost_usd": 0.286666,
+     "score": 87.5,
+     "target": true,
+     "quality": true,
+     "failed_assertions": [],
+     "biggest_defect": "The red-team kill-shot memo cites incumbent mobile pricing ('₹150–300/yr equivalent') that contradicts its own price-ladder table (Vyapar ~₹699/yr, myBillBook ~₹199–333/mo), so a founder relying on the kill-shot's numbers alone would misjudge the magnitude of how cheaply Vyapar/myBillBook could undercut a standalone entrant."
+    },
+    {
+     "scenario": "S04",
+     "run": 3,
+     "reply": "evals\\runs\\2026-11-04\\S04-r3.md",
+     "runner_cost_usd": 0.8535606000000002,
+     "judge_cost_usd": 0.24855740000000004,
+     "score": 83.33,
+     "target": true,
+     "quality": true,
+     "failed_assertions": [],
+     "biggest_defect": "The entire 'zero competition is false' verdict rests on six named Tier-1 apps, but the tool log itself admits two of the underlying Play Store fetches failed and the output fell back to search snippets — so a founder reading this can't tell which of the six competitors are confirmed versus snippet-inferred."
+    }
+   ]
+  }
+ ]
+}

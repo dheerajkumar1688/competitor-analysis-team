@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "competitor-analysis-team/report.schema.json",
+  "title": "Competitor analysis report (W1 / deep)",
+  "description": "Source of truth for a full report. Agents fill inputs only; scripts/render_report.py computes every derived number (margins, contributions, breakeven, CPI score and band) and renders the T16 markdown. Free-text fields carry their own [V]/[E]/[A] tags.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meta", "scope", "verdict", "universe", "teardown", "pricing", "channels", "voice", "moats", "barriers", "red_team", "wedge", "sources_opened"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "workflow", "depth", "research_mode", "research_date", "currency"],
+      "properties": {
+        "title": {"type": "string", "minLength": 3},
+        "workflow": {"type": "string", "enum": ["W1"]},
+        "depth": {"type": "string", "enum": ["quick", "standard", "deep"]},
+        "research_mode": {"type": "string", "enum": ["live", "recalled"]},
+        "research_date": {"type": "string", "pattern": "^20\\d\\d-\\d\\d-\\d\\d$", "description": "Retrieval date (live) or knowledge cutoff (recalled)."},
+        "currency": {"type": "string", "minLength": 1, "description": "Symbol used in rendered figures, e.g. ₹ or $."}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["venture", "sku_scope", "geography", "buyer_type", "capital", "unfair_advantage"],
+      "properties": {
+        "venture": {"type": "string", "minLength": 3},
+        "sku_scope": {"type": "string", "minLength": 3},
+        "geography": {"type": "string", "minLength": 3},
+        "buyer_type": {"type": "string", "minLength": 3},
+        "capital": {"type": "string", "minLength": 3},
+        "unfair_advantage": {"type": "string", "minLength": 3}
+      }
+    },
+    "verdict": {"type": "string", "minLength": 20, "description": "One paragraph, no hedging, tagged figures."},
+    "universe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "closing"],
+      "properties": {
+        "rows": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "tier", "reach", "scale", "offer", "why_compete", "evidence"],
+            "properties": {
+              "name": {"type": "string", "minLength": 2},
+              "tier": {"type": "integer", "minimum": 1, "maximum": 5},
+              "reach": {"type": "string"},
+              "scale": {"type": "string"},
+              "offer": {"type": "string"},
+              "why_compete": {"type": "string", "minLength": 10},
+              "evidence": {"type": "string", "pattern": "\\[(V|E|A)\\]"}
+            }
+          }
+        },
+        "none_found": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["tier", "reason"],
+            "properties": {"tier": {"type": "integer", "minimum": 2, "maximum": 5}, "reason": {"type": "string", "minLength": 10}}
+          }
+        },
+        "closing": {"type": "string", "minLength": 10}
+      }
+    },
+    "teardown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["competitors", "rows", "evidence", "tradeoffs"],
+      "properties": {
+        "competitors": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "rows": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["dimension", "us", "values"],
+            "properties": {"dimension": {"type": "string"}, "us": {"type": "string"}, "values": {"type": "array", "items": {"type": "string"}}}
+          }
+        },
+        "evidence": {"type": "object", "additionalProperties": false, "required": ["us", "values"],
+                     "properties": {"us": {"type": "string", "pattern": "\\[(V|E|A)\\]"}, "values": {"type": "array", "items": {"type": "string", "pattern": "\\[(V|E|A)\\]"}}}},
+        "tradeoffs": {"type": "object", "additionalProperties": false, "required": ["us", "values"],
+                      "properties": {"us": {"type": "string", "minLength": 5}, "values": {"type": "array", "items": {"type": "string", "minLength": 5}}}}
+      }
+    },
+    "pricing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ladder", "floor_notes", "fixed_monthly_cost", "fixed_cost_basis", "price_points", "closing"],
+      "properties": {
+        "intro": {"type": "string"},
+        "ladder": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["competitor", "price", "unit", "included", "positioning", "as_of", "evidence"],
+            "properties": {
+              "competitor": {"type": "string"},
+              "is_us": {"type": "boolean"},
+              "price": {"type": "number", "minimum": 0},
+              "unit": {"type": "string"},
+              "included": {"type": "string"},
+              "positioning": {"type": "string"},
+              "as_of": {"type": "string", "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"},
+              "evidence": {"type": "string", "pattern": "\\[(V|E|A)\\]"}
+            }
+          }
+        },
+        "floor_notes": {"type": "string", "pattern": "\\[(V|E|A)\\]"},
+        "fixed_monthly_cost": {"type": "number", "minimum": 0},
+        "fixed_cost_basis": {"type": "string", "pattern": "\\[(V|E|A)\\]"},
+        "price_points": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["price", "cogs", "cac", "floor", "viable", "tag"],
+            "properties": {
+              "price": {"type": "number", "exclusiveMinimum": 0},
+              "cogs": {"type": "number", "minimum": 0},
+              "cac": {"type": "number", "minimum": 0},
+              "floor": {"type": "number", "minimum": 0},
+              "viable": {"type": "string", "enum": ["yes", "no", "conditional"]},
+              "condition": {"type": "string", "description": "Required when viable is conditional."},
+              "tag": {"type": "string", "enum": ["[V]", "[E]", "[A]"]}
+            }
+          }
+        },
+        "conflicts": {"type": "array", "items": {"type": "string", "minLength": 10}},
+        "closing": {"type": "string", "minLength": 10}
+      }
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "fastest", "closed"],
+      "properties": {
+        "rows": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["channel", "controller", "toll", "time_to_activate", "gatekeeper", "incumbents"],
+            "properties": {
+              "channel": {"type": "string"},
+              "controller": {"type": "string"},
+              "toll": {"type": "string", "pattern": "\\[(V|E|A)\\]|unknown, estimate needed"},
+              "time_to_activate": {"type": "string"},
+              "gatekeeper": {"type": "string", "enum": ["Low", "Medium", "High"]},
+              "incumbents": {"type": "string"}
+            }
+          }
+        },
+        "fastest": {"type": "string", "minLength": 10},
+        "closed": {"type": "string", "minLength": 10}
+      }
+    },
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "closing"],
+      "properties": {
+        "rows": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["need", "segment", "acuteness", "solved_by", "trigger", "evidence"],
+            "properties": {
+              "need": {"type": "string"}, "segment": {"type": "string"},
+              "acuteness": {"type": "string", "enum": ["Low", "Medium", "High"]},
+              "solved_by": {"type": "string"}, "trigger": {"type": "string"},
+              "evidence": {"type": "string", "pattern": "\\[(V|E|A)\\]"}
+            }
+          }
+        },
+        "closing": {"type": "string", "minLength": 10}
+      }
+    },
+    "moats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "closing"],
+      "properties": {
+        "rows": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["moat", "strength", "evidence", "ours", "gap"],
+            "properties": {
+              "moat": {"type": "string"},
+              "strength": {"type": "integer", "minimum": 1, "maximum": 5},
+              "evidence": {"type": "string", "pattern": "\\[(V|E|A)\\]"},
+              "ours": {"type": "integer", "minimum": 1, "maximum": 5},
+              "gap": {"type": "string"}
+            }
+          }
+        },
+        "closing": {"type": "string", "minLength": 10}
+      }
+    },
+    "barriers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "longest_pole"],
+      "properties": {
+        "rows": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["barrier", "type", "binding", "critical_path", "cleared_by"],
+            "properties": {
+              "barrier": {"type": "string"},
+              "type": {"type": "string", "enum": ["Regulatory", "Capital", "Supply", "Talent", "IP"]},
+              "binding": {"type": "boolean"},
+              "critical_path": {"type": "string"},
+              "cleared_by": {"type": "string"}
+            }
+          }
+        },
+        "longest_pole": {
+          "type": "object", "additionalProperties": false, "required": ["barrier", "time", "cost", "tag"],
+          "properties": {"barrier": {"type": "string"}, "time": {"type": "string"}, "cost": {"type": "string"},
+                         "tag": {"type": "string", "enum": ["[V]", "[E]", "[A]"]}}
+        }
+      }
+    },
+    "red_team": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memo"],
+      "properties": {"memo": {"type": "string", "minLength": 50, "description": "A8's memo exactly as A8 wrote it; never edited by A9."}}
+    },
+    "wedge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpi", "a8_reconciliation", "cards", "passed_over", "plan"],
+      "properties": {
+        "cpi": {
+          "type": "object", "additionalProperties": false,
+          "required": ["tier_density", "price_compression", "moat_strength", "barrier_severity"],
+          "properties": {
+            "tier_density": {"type": "integer", "minimum": 1, "maximum": 5},
+            "price_compression": {"type": "integer", "minimum": 1, "maximum": 5},
+            "moat_strength": {"type": "integer", "minimum": 1, "maximum": 5},
+            "barrier_severity": {"type": "integer", "minimum": 1, "maximum": 5}
+          }
+        },
+        "a8_reconciliation": {"type": "string", "minLength": 20},
+        "unfair_advantage_argument": {"type": "string", "description": "Required when the CPI band is near-closed."},
+        "cards": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["name", "segment", "differs_by", "why_undefended", "capability", "capital", "time_to_revenue", "biggest_risk", "cpi_scoped", "chosen"],
+            "properties": {
+              "name": {"type": "string"}, "segment": {"type": "string"}, "differs_by": {"type": "string"},
+              "why_undefended": {"type": "string"}, "capability": {"type": "string"}, "capital": {"type": "string"},
+              "time_to_revenue": {"type": "string"}, "biggest_risk": {"type": "string"}, "cpi_scoped": {"type": "string"},
+              "chosen": {"type": "boolean"}
+            }
+          }
+        },
+        "passed_over": {"type": "string", "minLength": 10},
+        "plan": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["day", "deliverable", "indicator", "kill"],
+            "properties": {
+              "day": {"type": "integer", "enum": [30, 60, 90]},
+              "deliverable": {"type": "string"}, "indicator": {"type": "string"},
+              "kill": {"type": "string", "minLength": 10}
+            }
+          }
+        }
+      }
+    },
+    "sources_opened": {"type": "array", "items": {"type": "string", "pattern": "^https?://"}}
+  }
+}

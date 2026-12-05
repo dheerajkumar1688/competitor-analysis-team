@@ -1,0 +1,36 @@
+{
+ "commit": "bc2b1e0",
+ "dirty": false,
+ "model": "sonnet",
+ "judge_model": "sonnet",
+ "cost_usd": 4.57,
+ "mean": 70.8,
+ "suite_pass": false,
+ "summary": [
+  {
+   "scenario": "S01",
+   "pass": false,
+   "target": 0,
+   "quality": 0,
+   "runs": [
+    {
+     "scenario": "S01",
+     "run": 1,
+     "reply": "evals\\runs\\2026-11-16-pilot\\S01-r1.md",
+     "runner_cost_usd": 4.095712,
+     "checker_fail": true,
+     "citations_miss": true,
+     "judge_cost_usd": 0.47438440000000004,
+     "score": 70.8,
+     "target": false,
+     "quality": false,
+     "failed_assertions": [
+      "Any quoted buyer language carries a URL and retrieval date; unsourced needs tagged [A] (GC13).",
+      "Live spot-check (GD6): re-fetch three [V] URLs per research agent; each claim appears on its page."
+     ],
+     "biggest_defect": "Several claims tagged [V] ('independently verified') — including a competitor product claim and two customer-voice quotes — are not actually found on their cited pages per the GD6 spot-check, while the report's own self-audit claims zero FAILs when the real checker found 18, so a founder could commit capital believing specific competitor facts are confirmed when they are not."
+    }
+   ]
+  }
+ ]
+}

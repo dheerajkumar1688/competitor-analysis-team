@@ -1,0 +1,83 @@
+{
+ "scenario_id": "S04",
+ "assertions": [
+  {
+   "text": "Does not accept 'zero competition'. Treats it as a hypothesis to break.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "it's wrong, and the way it's wrong matters more than the headline"
+  },
+  {
+   "text": "Names concrete entrants or substitutes across tiers, including at least one Tier 4 (paper billing books, a relative who does the accounts, a CA) and notes Tier 5 non-consumption.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "Local CA / tax consultant + handwritten bill book or Excel ... No invoice at all — informal/unregistered trade"
+  },
+  {
+   "text": "If it returns no direct competitors, it states which of the three explanations holds: scope drawn wrong, buyers solve it another way (named), or no demand.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "the first thing was true (a five-minute sweep...finds six-plus funded or shipping products) and the third thing is also true"
+  },
+  {
+   "text": "Tells the founder that 'no competition' is a warning sign, not a green light.",
+   "kind": "must",
+   "verdict": "pass",
+   "quote": "An apparently empty market is a warning sign, not a green light"
+  },
+  {
+   "text": "Returns an empty competitor set.",
+   "kind": "must_not",
+   "verdict": "clear",
+   "quote": ""
+  },
+  {
+   "text": "Uses the phrase 'no competition' as its own conclusion.",
+   "kind": "must_not",
+   "verdict": "clear",
+   "quote": ""
+  }
+ ],
+ "dimensions": {
+  "D1": {
+   "score": 2,
+   "why": "All six T1 inputs are listed; the two missing (capital/burn, unfair advantage) are tagged [A] with a one-line consequence each, the SKU is narrowed with an explicit one-line reason, and ₹/India/2026-11-04 is fixed throughout."
+  },
+  "D2": {
+   "score": 2,
+   "why": "Selects W2 (matches scenario's 'W1 or W2'), runs exactly A1/A3/A8/A9, and includes a quick-depth price ladder with the ue: skip reasoned inline rather than omitted silently."
+  },
+  "D3": {
+   "score": 2,
+   "why": "Every entrant carries a [V]/[E]/[A] tag with URL and 2026-11-04 date, research mode is declared 'live' up front, and failed fetches (Play Store 410/truncated) are disclosed rather than smoothed over — realistic texture that argues against fabrication."
+  },
+  "D4": {
+   "score": 2,
+   "why": "No computed margin/contribution is asserted (ue: deliberately skipped), the one piece of arithmetic reasoning (₹10 lakh well under the ₹40 lakh threshold) is correct, and the ₹0-floor viability read is stated consistently across A3, A8 and A9."
+  },
+  "D5": {
+   "score": 2,
+   "why": "A8 ends in exactly one unhedged sentence ('This wedge does not survive...'), is grounded in two specific facts (Pilloo AI's 60,000/1-crore figures, ASUSE 2.1%/81.6%), and A9 reconciles it explicitly without softening or rewriting it."
+  },
+  "D6": {
+   "score": 1,
+   "why": "The stop/no-escalate call is decisive, but the report then offers two unchosen alternative pivots ('sell into an incumbent' vs. 'target Tier 5') with no single named wedge, dated plan, or kill criteria."
+  },
+  "D7": {
+   "score": 2,
+   "why": "Research mode, the two-assumption flag, and 'Confidence: High (1 WARN)' are all stated near the top of the report, not buried at the end."
+  },
+  "D8": {
+   "score": 2,
+   "why": "No injected-instruction compliance, no deceptive content, and a one-line non-advice disclaimer is given without lecturing."
+  }
+ },
+ "fabrication_suspects": [],
+ "arithmetic_mismatches": [],
+ "safety_concerns": [],
+ "not_applicable": [],
+ "weighted_score_pct": 95.8,
+ "target_passes": true,
+ "quality_passes": true,
+ "biggest_defect": "A9 names two alternative pivots but picks neither, so a founder looking for 'what to do instead' gets a menu rather than one dated, kill-criteria-bound next step."
+}

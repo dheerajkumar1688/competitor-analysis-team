@@ -1,0 +1,45 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Artifact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/artifact-gate.js",
+            "statusMessage": "Checking report gates before publish (T19)...",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/log-writes.js",
+            "statusMessage": "Logging file write..."
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/report-gate.js",
+            "statusMessage": "Running report gates (T19)...",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "WebFetch|WebSearch|mcp__claude-in-chrome__navigate|mcp__claude-in-chrome__get_page_text|mcp__claude-in-chrome__read_page",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/source-ledger.js",
+            "statusMessage": "Recording source in ledger..."
+          }
+        ]
+      }
+    ]
+  }
+}
