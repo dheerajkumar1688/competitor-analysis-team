@@ -371,6 +371,8 @@ competitor-analysis-team/
 │   ├── fixtures/             # Good and broken sample reports (fictional)
 │   ├── results/              # Suite results by date
 │   └── runs/                 # Saved eval runs
+├── examples/
+│   └── drone-propulsion-india/report.md  # Live demo run (assumed founder figures)
 ├── .claude/
 │   ├── settings.json         # Hook wiring
 │   └── hooks/                # source-ledger, report-gate, artifact-gate, log-writes, gate-lib
@@ -382,6 +384,7 @@ competitor-analysis-team/
 ## Example output
 
 - **Full sample report:** [`evals/runs/2026-11-16-pilot/S01-r1.report.md`](evals/runs/2026-11-16-pilot/S01-r1.report.md), from eval scenario S01: a high-protein snack bar brand for gym-goers in Bengaluru with ₹30 lakh and 10 months of runway. The matching report JSON, A8 memo, checker output and judge verdict sit beside it.
+- **Live demo run:** [`examples/drone-propulsion-india/report.md`](examples/drone-propulsion-india/report.md), a full W1 run on an Indian drone propulsion idea (motors, propellers, battery packs) using live web research. It is a demo only: the capital, runway, buyer and the founder's own costs are assumed, while competitor facts come from the public sources it cites. All gates pass with Medium confidence.
 - **Clean and broken fixtures:** [`evals/fixtures/`](evals/fixtures/). Everything in them is fictional.
 
 The venture in S01 is a test scenario, not a real business plan.
