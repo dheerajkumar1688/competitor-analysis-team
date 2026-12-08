@@ -179,6 +179,29 @@ def main():
     empty = sc.score("", [])
     expect("an empty report scores near zero without crashing", (empty["pass"], empty["total"] < 10), (False, True))
 
+    # ------------------------------------------------------------ run isolation (run_sandbox.py)
+    sys.path.insert(0, str(HERE.parent))
+    import run_sandbox as rsb  # noqa: E402
+    with tempfile.TemporaryDirectory() as tmp:
+        skill, web_dir = rsb.build_workspace(Path(tmp) / "w")
+        files = [f for f in (Path(tmp) / "w").rglob("*") if f.is_file()]
+        names = {f.name for f in files}
+        expect("the run's folders hold no answer key", names & {"world_spec.py", "score.py", "test_sandbox.py", "run_sandbox.py"}, set())
+        expect("the skill copy has what a run needs", all((skill / x).exists() for x in ("SKILL.md", "references", "scripts", "schema", "evals/check_report.py")), True)
+        expect("the skill copy has no other evals file", sorted(f.name for f in (skill / "evals").iterdir()), ["check_report.py"])
+        root = rsb.ROOT.as_posix().lower()
+        expect("no copied file points back to this repository", [f.name for f in files if root in f.read_text(encoding="utf-8", errors="ignore").lower().replace("\\", "/")], [])
+        log, ledger = web_dir / "log.jsonl", skill / ".claude" / "ledger"
+        r = subprocess.run([sys.executable, "-I", str(web_dir / "web.py"), "--world", str(web_dir / "world.json"), "--log", str(log),
+                            "--ledger-dir", str(ledger), "search", "water filter cartridge"], capture_output=True, text=True, cwd=str(skill))
+        expect("web.py works from the run's own folder and logs there", (r.returncode, log.exists(), any(ledger.glob("*.jsonl"))), (0, True, True))
+        r = subprocess.run([sys.executable, "-I", "evals/check_report.py", "--help"], capture_output=True, text=True, cwd=str(skill))
+        expect("check_report.py runs inside the skill copy", r.returncode, 0)
+    expect("a clean transcript shows no leak", rsb.scan_leaks('{"type":"tool_use","input":{"command":"python /tmp/x/web/web.py fetch https://a.test"}}'), [])
+    expect("reading world_spec.py is caught", rsb.scan_leaks('{"input":{"file_path":"/home/u/repo/evals/sandbox/world_spec.py"}}'), ["world_spec"])
+    win = rsb.ROOT.as_posix().replace("/", "\\\\")
+    expect("this repository's path is caught even JSON-escaped with backslashes", rsb.ROOT.as_posix().lower() in rsb.scan_leaks('{"input":"' + win + '"}'), True)
+
     print(f"\n{total - failures}/{total} sandbox checks behave as documented")
     return 1 if failures else 0
 

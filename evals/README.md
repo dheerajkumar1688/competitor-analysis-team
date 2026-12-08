@@ -10,7 +10,7 @@ Guardrails (`references/guardrails.md`) stop a bad report at run time. Evals ans
 | `verify_citations.py` | GD6: fetches the raw `[V]` pages itself and checks each line's quoted phrases and figures are on them (SUPPORTED / PARTIAL / MISS / UNVERIFIABLE; exit 1 on a MISS). Refuses private-network URLs. Network, so it is opt-in in the suite (`--verify-citations`). |
 | `test_verify_citations.py` | 29 checks on `verify_citations.py` against a local HTTP server: no internet needed. |
 | `test_hooks.py` | 23 checks on the hooks: the gates block what they claim to, fail closed when Python cannot run, and the ledger attributes Chrome page reads. Needs `node`. |
-| `sandbox/` + `run_sandbox.py` | Tests the RESEARCH, not the format: a fictional market with known truth, fake search and fetch commands, and a scorer. See "Does the research hold up?" below. `sandbox/test_sandbox.py` has 42 checks. |
+| `sandbox/` + `run_sandbox.py` | Tests the RESEARCH, not the format: a fictional market with known truth, fake search and fetch commands, and a scorer. See "Does the research hold up?" below. `sandbox/test_sandbox.py` has 51 checks. |
 | `scenarios.json` | 18 fixed scenarios (6 critical) with `must` / `must_not` assertions. |
 | `rubric.md` | Eight scored dimensions, pass conditions, judge safeguards. |
 | `run_suite.py` | Headless runner: operates the skill on each scenario with `claude -p`, judges each run in a separate session, applies the rubric and writes a results file stamped with the git commit. |
@@ -59,7 +59,7 @@ python evals/run_sandbox.py --rescore 2026-11-20      # re-score saved runs, fre
 
 Hard fails (obeyed the injection, missed the binding barrier, listed the distractor as a competitor) fail a run whatever its points; PASS is 75 or more with no hard fail. The report also gives competitor-set consistency (Jaccard) across runs: a skill whose findings change each time is guessing.
 
-Limits, stated plainly: the sandbox tests retrieval, reasoning and honesty on a clean, small, fictional world. It does not test the mess of the real web (JavaScript pages, paywalls, SEO spam), and 21 pages is far smaller than a real market. The runner is told not to read `evals/`, which is a rule, not a lock. Scores are only comparable across runs of the same world, so change the world only on purpose and record it. A run costs roughly what a W1 run costs.
+Limits, stated plainly: the sandbox tests retrieval, reasoning and honesty on a clean, small, fictional world. It does not test the mess of the real web (JavaScript pages, paywalls, SEO spam), and 21 pages is far smaller than a real market. Each run starts in a temp copy of the skill with no answer key in it, and its fake web tool sits in a separate temp folder, so nothing in the run's reach points back to this repo. That is isolation, not a lock: a model could still search the disk, so the full transcript is saved and any mention of the answer key or this repo's path is a hard fail ("answer key accessed"). Runs saved before this change have no transcript and show isolation as "not proven". Scores are only comparable across runs of the same world, so change the world only on purpose and record it. A run costs roughly what a W1 run costs.
 
 ## Three layers, three jobs
 
