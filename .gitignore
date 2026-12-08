@@ -10,3 +10,6 @@ __pycache__/
 .claude/logs/
 .claude/ledger/
 .claude/settings.local.json
+
+# Sandbox runs (world copies, logs, per-run reports)
+evals/sandbox/_run/
