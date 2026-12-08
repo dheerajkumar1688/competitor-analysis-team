@@ -85,6 +85,8 @@ def perfect_log():
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     failures, total = 0, 0
 
     def expect(name, got, want):
