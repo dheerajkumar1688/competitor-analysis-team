@@ -2,6 +2,8 @@
 
 Workflow: W1 · Depth: standard
 Research mode: live (retrieved 2026-12-05)
+
+> **Correction, 2026-12-09:** the citation check found two verified-tagged prices (Hobbywing X8, X9 Plus) that did not match the cited pages. They are now corrected to the observed ex-GST prices. The verdict, the unit-economics table, the red-team memo and the A8 reconciliation were written against the older ₹11,500 / ₹9,500 figures and have **not** been re-derived. At the corrected X8 price the estimated floor is about ₹10,760, so a ₹10,000 cost no longer clearly loses money at the floor, and the verdict is weaker than written. Re-run W1 before relying on it.
 Not legal, financial or investment advice; confirm licences with a qualified professional before acting.
 
 ## 1. Locked scope
@@ -14,13 +16,13 @@ Not legal, financial or investment advice; confirm licences with a qualified pro
 
 ## 2. Executive verdict
 
-No, not as scoped: an agri spray-drone motor at about ₹10,000 cost [A] cannot hold against Hobbywing's X8 at ₹11,500 [V] https://zbotic.in/product/hobbywing-x8-motor-ccw/ 2026-12-05 and a bulk price near ₹9,500 [E], so enter only through verified non-Chinese motor and propeller sets for Indian defence and survey drone makers, where Army tenders are moving to restrict Chinese components [V] https://theprint.in/defence/framework-to-restrict-chinese-components-in-military-drones-submitted-to-defence-ministry/2543584 2025-03-11; most cost figures here are assumptions, so buy a landed BOM quote for non-Chinese magnets before spending on machinery.
+No, not as scoped: an agri spray-drone motor at about ₹10,000 cost [A] cannot hold against Hobbywing's X8 at ₹13,028 ex-GST [V] https://zbotic.in/product/hobbywing-x8-motor-ccw/ 2026-12-09 and a bulk price near ₹9,500 [E], so enter only through verified non-Chinese motor and propeller sets for Indian defence and survey drone makers, where Army tenders are moving to restrict Chinese components [V] https://theprint.in/defence/framework-to-restrict-chinese-components-in-military-drones-submitted-to-defence-ministry/2543584 2025-03-11; most cost figures here are assumptions, so buy a landed BOM quote for non-Chinese magnets before spending on machinery.
 
 ## 3. Competitor universe
 
 | Name | Tier | Geography / reach | Scale | Core offer | Why they compete for this buyer | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| Hobbywing | 1 | Sold across India through online resellers | Global leader; sits on most Indian spray drones [E] | X6, X8, X9 motor-ESC-prop power systems | Same buyer, ex-stock in India, sets the price ceiling | [V] https://zbotic.in/product/hobbywing-x8-motor-ccw/ 2026-12-05 |
+| Hobbywing | 1 | Sold across India through online resellers | Global leader; sits on most Indian spray drones [E] | X6, X8, X9 motor-ESC-prop power systems | Same buyer, sold through Indian resellers (the X8 listing showed Out of Stock on 2026-12-09), sets the price ceiling | [V] https://zbotic.in/product/hobbywing-x8-motor-ccw/ 2026-12-05 |
 | T-Motor | 1 | Sold in India through resellers | Global premium brand [E] | U8 Lite and agri power systems | Premium alternative the same OEMs already qualify | [V] https://bharatskytech.com/?p=9846 2025-07-22 |
 | Tattu | 1 | Sold in India through resellers | Global battery brand [E] | 6S and 12S 22,000 mAh agri packs | Default battery on many spray drones | [V] https://bharatskytech.com/?p=11006 retrieved 2026-12-05 |
 | IoTechWorld (Bharath parts) | 1 | Gurugram, sells nationally | PLI drone beneficiary | Own Bharath motors, propellers and battery packs | A spray-drone OEM that now makes the parts in-house and sells them | [V] https://m.indiamart.com/iotechworldavigationgurugram/aboutus.html retrieved 2026-12-05 |
@@ -56,12 +58,12 @@ Motor prices only, before GST; our cost and acquisition figures are assumptions,
 | Competitor | Price point | Unit | What's included | Positioning | As-of date | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | Hobbywing X6 | ₹8,000 | per motor | Motor, 160KV | Budget | 2025-07-22 | [V] https://bharatskytech.com/?p=9846 |
-| Hobbywing X8 | ₹11,500 | per motor | Motor, 100KV, ex-stock | Mid | 2026-12-05 | [V] https://zbotic.in/product/hobbywing-x8-motor-ccw/ |
+| Hobbywing X8 | ₹13,028 ex-GST (₹13,679 incl.) | per motor | Motor, 100KV; listed Out of Stock on 2026-12-09 | Mid | 2026-12-09 | [V] https://zbotic.in/product/hobbywing-x8-motor-ccw/ |
 | Us (proposed) | ₹12,500 | per motor | Motor and matched propeller, origin-verified | Mid-premium | 2026-12-05 | [A] proposed position |
 | T-Motor U8 Lite | ₹16,000 | per motor | Motor | Premium | 2025-07-22 | [V] https://bharatskytech.com/?p=9846 |
-| Hobbywing X9 Plus | ₹19,818 | per motor | Motor, 100KV, 27 kg/axis | Premium | 2026-12-05 | [V] https://zbotic.in/product/hobbywing-x9-plus-motor-ccw/ |
+| Hobbywing X9 Plus | ₹20,999 ex-GST (₹22,049 incl.) | per motor | Motor, 100KV, 27 kg/axis | Premium | 2026-12-09 | [V] https://zbotic.in/product/hobbywing-x9-plus-motor-ccw/ |
 
-Floor estimate. Hobbywing can sell the X8 to a bulk OEM buyer near ₹9,500 per motor [E]; method: the reseller list price of ₹11,500 less a typical distributor margin, not observed directly. Indian makers (Vector Technics, Mechtex) publish no prices, so their floor is unknown.
+Floor estimate. Hobbywing can sell the X8 to a bulk OEM buyer near ₹9,500 per motor [E]; method: the reseller list price of ₹13,028 ex-GST less a typical distributor margin (about ₹10,760 by the same ratio; the ₹9,500 used below predates the price correction), not observed directly. Indian makers (Vector Technics, Mechtex) publish no prices, so their floor is unknown.
 
 Conflict: Rare-earth magnet supply: Al Jazeera (2025-08-28) reports China restricting magnet exports from April 2025, while a search snippet (not opened) says India regained access in October 2025; the cost assumption treats supply as available but volatile. [E]
 Fixed monthly cost: ₹320,000 [A] three engineers, a small assembly space and a test rig lease
